@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stepped planetary gearbox calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: input rail on the left, ranked candidates + selected design on the right; stacks on phones */
+  --bg: #f1f3f5;
+  --surface: #ffffff;
+  --ink: #15202b;
+  --muted: #5a6774;
+  --line: #d6dce2;
+  --accent: #1d5fd6;     /* stage 1: sun / planet step 1 */
+  --accent2: #c2410c;    /* stage 2: planet step 2 / ring */
+  --sel: #e7eefb;
+  --good: #15803d;
+  --warn: #a15c07;
+  --bad: #b91c1c;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1318; --surface: #151c23; --ink: #e5eaef; --muted: #93a0ad; --line: #28333e;
+    --accent: #6d9cff; --accent2: #ff8b52; --sel: #1b2a40;
+    --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1318; --surface: #151c23; --ink: #e5eaef; --muted: #93a0ad; --line: #28333e;
+  --accent: #6d9cff; --accent2: #ff8b52; --sel: #1b2a40;
+  --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45; }
+h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 600; }
+h1 { font-size: 20px; letter-spacing: -0.01em; }
+h2 { font-size: 15px; }
+h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
+.mono, td, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+header.top { padding: 18px 24px 14px; border-bottom: 1px solid var(--line); background: var(--surface); display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; }
+header.top p { margin: 0; color: var(--muted); max-width: 70ch; }
+.app { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 0; min-height: calc(100% - 70px); }
+aside { border-right: 1px solid var(--line); background: var(--surface); padding: 16px 18px 28px; display: flex; flex-direction: column; gap: 18px; }
+main { padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+form { display: flex; flex-direction: column; gap: 20px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+legend { padding: 0; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
+.field { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; min-height: 34px; }
+.field label, .check .lbl { font-size: 15px; }
+.lbl { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: help; }
+.tip { position: fixed; z-index: 50; display: none; max-width: 340px; background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 7px; box-shadow: 0 6px 24px rgba(0,0,0,.18); pointer-events: none; }
+.tip b { font-weight: 600; }
+.inputs { display: flex; gap: 4px; align-items: center; }
+.inputs span.dash { color: var(--muted); }
+.inputs .unit { color: var(--muted); font-size: 13px; min-width: 30px; }
+input[type="number"], input[type="text"], select {
+  font-family: var(--font-mono); font-size: 14px; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; width: 78px;
+}
+input[type="text"] { width: 118px; }
+select { width: 220px; font-family: var(--font-body); }
+input:focus-visible, select:focus-visible, button:focus-visible, th:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 15px; }
+.check input { margin-top: 3px; }
+.check small { display: block; color: var(--muted); font-size: 11.5px; }
+button { font-family: var(--font-body); font-size: 14px; font-weight: 500; border-radius: 6px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] button.primary { color: #0e1318; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.primary { color: #0e1318; } }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--surface); padding-top: 8px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.summary { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.summary .headline { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; }
+.summary .big { font-size: 22px; font-weight: 600; font-family: var(--font-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--muted); background: var(--bg); }
+.chip b { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
+.chip.err { border-color: var(--bad); color: var(--bad); }
+.panelhead { display: flex; align-items: center; padding: 12px 16px 8px; gap: 10px 14px; flex-wrap: wrap; }
+.panelhead .spacer { flex: 1; }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; padding: 2px; background: var(--bg); gap: 2px; }
+.tabs button { border: 0; background: transparent; padding: 5px 12px; font-size: 13px; color: var(--muted); border-radius: 5px; }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.plotbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 16px 10px; font-size: 13px; }
+.plotbar select { width: auto; }
+.plothint { color: var(--muted); font-size: 12px; margin-left: auto; }
+.grad { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.grad i { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.plotwrap { overflow-x: auto; padding: 0 8px 12px; }
+#pc { display: block; touch-action: none; }
+.tablewrap { overflow-x: auto; max-height: 440px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th { position: sticky; top: 0; background: var(--surface); text-align: right; font-weight: 500; font-family: var(--font-body); color: var(--muted); padding: 8px 8px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; user-select: none; }
+th.l, td.l { text-align: left; }
+th.sorted { color: var(--ink); }
+td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--bg); }
+tbody tr.selected { background: var(--sel); }
+.tag { font-family: var(--font-body); font-size: 11px; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--line); }
+.tag.ring { color: var(--accent2); border-color: var(--accent2); }
+.tag.carrier { color: var(--accent); border-color: var(--accent); }
+.ok { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+.detail { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--bg); }
+.tile .k { font-size: 11.5px; color: var(--muted); }
+.tile .v { font-family: var(--font-mono); font-size: 17px; font-weight: 500; }
+.tile .s { font-size: 11.5px; color: var(--muted); }
+.subgrid { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.kv td, .kv th { text-align: right; }
+.kv th { position: static; cursor: default; }
+.kv td:first-child, .kv th:first-child { text-align: left; font-family: var(--font-body); }
+ul.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+ul.checks li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: baseline; }
+ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.schem { display: flex; flex-direction: column; gap: 8px; }
+.mini { font-size: 12px; padding: 3px 10px; margin-left: auto; }
+.schem svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.notes { padding: 14px 16px; }
+.notes summary { cursor: pointer; font-weight: 600; }
+.notes ul { margin: 10px 0 0; padding-left: 18px; max-width: 90ch; }
+.notes li { margin-bottom: 5px; }
+.notes code { font-family: var(--font-mono); font-size: 12.5px; }
+.empty { padding: 20px 16px; color: var(--muted); }
+.xedit { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.xedit input { width: 76px; background: var(--surface); }
+.xedit .derived { font-family: var(--font-mono); color: var(--muted); }
+.xedit .edited { color: var(--warn); font-size: 12px; }
+.chip.warnchip { border-color: var(--warn); color: var(--warn); }
+#copybox { display: none; padding: 12px 16px; }
+#copybox textarea { width: 100%; height: 140px; font-family: var(--font-mono); font-size: 11px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; }
+@media (max-width: 1100px) { .detail { grid-template-columns: 1fr; } }
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 16px; }
+  header.top { padding: 14px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Stepped planetary gearbox calculator</h1>
+</header>
+
+<div class="app">
+  <aside>
+    <form id="form" novalidate></form>
+    <div class="actions">
+      <button class="primary" id="run" type="button">Find combinations</button>
+      <button id="reset" type="button">Reset defaults</button>
+    </div>
+  </aside>
+
+  <main>
+    <section class="panel summary" id="summary" aria-live="polite"></section>
+
+    <section class="panel">
+      <div class="panelhead">
+        <h2>Candidates <span id="shown" style="color:var(--muted);font-weight:400"></span></h2>
+        <div class="tabs" role="tablist" aria-label="Candidate view">
+          <button type="button" role="tab" id="tab-table" aria-selected="true" aria-controls="view-table">Table</button>
+          <button type="button" role="tab" id="tab-plot" aria-selected="false" aria-controls="view-plot">Parallel plot</button>
+        </div>
+        <span class="spacer"></span>
+        <button id="clearBrush" type="button" hidden>Clear plot filters</button>
+        <button id="copycsv" type="button">Copy as CSV</button>
+      </div>
+      <div id="copybox"><p style="margin:0 0 6px;color:var(--muted)">Copying was blocked by the browser. Select the text below and copy it.</p><textarea id="csvtext" readonly></textarea></div>
+      <div id="view-table" role="tabpanel" aria-labelledby="tab-table" class="tablewrap"><table id="results"><thead></thead><tbody></tbody></table></div>
+      <div id="view-plot" role="tabpanel" aria-labelledby="tab-plot" hidden>
+        <div class="plotbar">
+          <label for="colorBy">Colour lines by</label>
+          <select id="colorBy">
+            <option value="absErr">Distance from target ratio</option>
+            <option value="ringOD">Ring OD</option>
+            <option value="SFmin">Lowest bending safety factor</option>
+            <option value="SHmin">Lowest contact safety factor</option>
+            <option value="sHmax">Highest contact stress</option>
+            <option value="epsMin">Lowest contact ratio</option>
+            <option value="q">Max specific load Ft/(b·m)</option>
+            <option value="xsum">Total profile shift |Σx₁|+|Σx₂|</option>
+          </select>
+          <span class="grad"><span id="gradLo" class="num"></span><i></i><span id="gradHi" class="num"></span></span>
+          <span class="plothint">Drag along an axis to filter. Click a line to select it.</span>
+        </div>
+        <div class="plotwrap" id="plotwrap"><canvas id="pc" role="img" aria-label="Parallel-coordinates plot of all candidates. Use the table tab for the same data as text."></canvas></div>
+      </div>
+    </section>
+
+    <section class="panel" id="detailPanel"></section>
+
+    <section class="panel notes">
+      <details>
+        <summary>Formulas and assumptions</summary>
+        <ul>
+          <li><b>Layout.</b> Sun meshes planet step 1 (stage 1, module m₁). Planet step 2 meshes the ring (stage 2, module m₂). Both steps sit on one planet shaft.</li>
+          <li><b>Carrier fixed, ring output:</b> <code>i = (Zp1/Zs)·(Zr/Zp2)</code>. The ring turns opposite to the motor.</li>
+          <li><b>Ring fixed, carrier output:</b> <code>i = 1 + (Zp1/Zs)·(Zr/Zp2)</code>. The carrier turns the same way as the motor.</li>
+          <li><b>Common centre distance.</b> Both stages must share one centre distance. Reference values: <code>a₀₁ = m₁(Zs+Zp1)/(2cosβ₁)</code> and <code>a₀₂ = m₂(Zr−Zp2)/(2cosβ₂)</code>. The working distance is chosen from your setting, and the profile-shift sum each stage needs comes from <code>inv αw = inv αt + 2·tan αn·Σx / Σz</code>, with Σz = Zs+Zp1 for stage 1 and Zr−Zp2 for stage 2 (Σx₂ = x_ring − x_planet2).</li>
+          <li><b>Equal-spacing assembly condition</b> for stepped planets: <code>(Zs·Zp2 + Zr·Zp1) / (N·gcd(Zp1, Zp2))</code> must be a whole number. For identical planets this reduces to the familiar <code>(Zs+Zr)/N</code>.</li>
+          <li><b>Neighbour clearance:</b> <code>2·aw·sin(π/N) − max(da_p1, da_p2) ≥ clearance</code>.</li>
+          <li><b>Profile-shift split.</b> Stage 1: <code>x_sun = Σx₁/2 + (0.5 − Σx₁/2)·lg(u)/lg(Zs·Zp1/100)</code> (DIN 3992 / Niemann guideline, balances sliding), then <code>x_P1 = Σx₁ − x_sun</code>. Stage 2: <code>x_P2 = −Σx₂/2</code> and <code>x_ring = Σx₂ + x_P2</code> (balanced). Each gear is then pushed to at least its undercut limit <code>x_min = ha − zn·sin²αn/2</code> (zn = z/cos³β) and kept inside ±x_max. If that split fails a check it affects, a 7 × 7 grid of other splits inside the limits is tried and the one closest to the suggestion that passes is kept. You can edit the split in the detail panel.</li>
+          <li><b>Diameters</b> include each gear's shift and the addendum and dedendum factors. External: <code>da = d + 2m(ha + x)</code>, <code>df = d − 2m(hf − x)</code>. The ring is internal (sign convention <code>Σx₂ = x_ring − x_P2</code>): <code>da = d − 2m(ha − x)</code>, <code>df = d + 2m(hf + x)</code>, so its tip diameter is <i>smaller</i> than its pitch diameter. Minimum ring OD = <code>df + 2·k·m₂</code>, with k the rim-thickness factor, before any bolt holes or splines. Tips are not shortened.</li>
+          <li><b>Contact ratio</b> <code>εα = (√(ra1²−rb1²) ± √(ra2²−rb2²) ∓ aw·sin αwt) / (π·mt·cos αt)</code>, with the signs flipped for the internal mesh. <b>Tip thickness</b> from the involute function at the tip circle, in the normal section. <b>Tip-to-root clearance</b> at the working centre distance in both directions on both meshes.</li>
+          <li><b>Forces</b> per planet: <code>Ft1 = 2000·T·KA·Kγ / (N·d_sun)</code> and, from torque balance on the planet, <code>Ft2 = Ft1·d_p1/d_p2</code>. The planet bearing carries roughly <code>√((Ft1+Ft2)² + ((Ft1−Ft2)·tanα)²)</code>.</li>
+          <li><b>Rough ISO 6336 estimate.</b> Contact: <code>σH = ZH·ZE·Zε·Zβ·√(Ft/(d1·b)·(u±1)/u)·√(Kv·KHβ)</code>, with u = z2/z1, minus for the internal mesh, ZE = 189.8 (steel on steel) and ZB = KHα = 1. Bending: <code>σF = Ft/(b·mn)·YFS·Yε·Yβ·YB·Kv·KFβ</code>, with the approximation <code>YFS ≈ 3.47 + 13.2/zn − 27.9·x/zn + 0.092·x²</code> (the ring uses the rack value), <code>Yε = 0.25 + 0.75/εαn</code>, <code>Yβ = 1 − εβ·β/120°</code>, YB from the ring rim thickness, and KFβ taken equal to KHβ. Safety factors: <code>SH = σHlim·ZNT/σH</code>, <code>SF = σFlim·2·YNT/σF</code>. Lubricant, roughness, speed and size factors are taken as 1. This is a screening estimate for ranking candidates. Use MASTA's ISO 6336 rating for design sign-off.</li>
+          <li>Not checked here: tip and trochoid interference in the internal mesh beyond the minimum tooth difference, tip shortening, backlash and tolerances, coast/regen loading, bearings, and micro geometry. MASTA handles these once you pick a candidate.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DEG = Math.PI / 180;
+
+  // ---------- Reference data ----------
+  // ISO 54 standard modules (as listed in the transmission design checklist)
+  var STD_MODULES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 32, 40, 50];
+  // Typical allowable stresses (MPa) for good-quality material, ISO 6336-5 style. Check against supplier data.
+  var MATERIALS = {
+    en36:   { t: "EN36C case-carburised", H: 1500, F: 500 },
+    crnimo: { t: "18CrNiMo7-6 case-carburised", H: 1650, F: 525 },
+    s155:   { t: "S155 case-carburised (assumed)", H: 1500, F: 500 },
+    s157:   { t: "S157 case-carburised (assumed)", H: 1500, F: 500 },
+    en40n:  { t: "EN40C nitrided", H: 1250, F: 420 },
+    en24n:  { t: "EN24 nitrided", H: 1000, F: 370 },
+    en24t:  { t: "EN24T through-hardened", H: 780, F: 320 },
+    custom: { t: "Custom (values below)" }
+  };
+  var MAT_OPTS = Object.keys(MATERIALS).map(function (k) { return [k, MATERIALS[k].t]; });
+  var MAT_TABLE = Object.keys(MATERIALS).filter(function (k) { return k !== "custom"; }).map(function (k) { return MATERIALS[k].t + ": σHlim " + MATERIALS[k].H + ", σFlim " + MATERIALS[k].F; }).join("<br>");
+  function matTip(part) {
+    return "<b>Material and heat treatment of the " + part + ".</b> Sets the allowable contact stress σHlim and bending stress σFlim used for the safety factors. Values are typical for good-quality material (ISO 6336-5 style), in MPa. Check them against the supplier's data.<br>" + MAT_TABLE +
+      "<br>Case-carburised steels are strongest. Nitriding distorts less, so it is popular for thin ring gears. Through-hardened steel is the weakest. I couldn't confirm the heat treatment for S155 and S157, so they are assumed case-carburised; check the material spec.";
+  }
+
+  var UNDERCUT = "<b>Undercutting:</b> gear teeth are cut by a rack-shaped tool (a hob or shaper) rolling with the blank. On a gear with few teeth the tip of the tool swings through the lower part of the flank and scoops out material the involute needs. The tooth is left with a narrowed, waisted root, which is weaker in bending and has a shorter working flank (lower contact ratio). At 20° and standard addendum it starts below about 17 teeth. Positive profile shift moves the tool outward and prevents it. The calculator gives each gear at least the shift it needs (x ≥ ha − z·sin²α/2).";
+
+  // ---------- Input definitions ----------
+  var FIELDS = [
+    { group: "Layout", items: [
+      { id: "mode", type: "select", label: "Output", def: "both",
+        options: [["both", "Compare both"], ["ringOut", "Carrier fixed → ring output"], ["carrierOut", "Ring fixed → carrier output"]],
+        tip: "<b>Which part is held and which drives the wheel.</b><br><b>Carrier fixed → ring output:</b> the carrier is bolted to the upright and the ring gear turns the wheel. The wheel turns opposite to the motor, so you reverse the motor in software.<br><b>Ring fixed → carrier output:</b> the ring sits in the upright and the carrier drives the hub. Same direction as the motor, and the ratio is 1 higher for the same tooth counts.<br>“Compare both” searches the two layouts together." },
+      { id: "Ns", type: "text", label: "Planet count(s)", def: "3", tip: "<b>Number of planet clusters (N).</b> More planets share the torque, so each gear carries less, but they get harder to fit around the sun and the assembly condition gets stricter. Three is the usual choice. If a design is short of strength in the space available, adding planets is the usual fix. Enter several separated by commas (e.g. 3, 4) to compare." }
+    ]},
+    { group: "Target ratio", items: [
+      { id: "target", label: "Ratio i", def: 13, step: 0.1, tip: "<b>Overall reduction</b> = motor speed ÷ wheel speed. It sets top speed (motor max rpm ÷ i) and wheel torque (motor torque × i × efficiency). Pick it so top speed covers your fastest straight and wheel torque roughly matches the tyre grip limit." },
+      { id: "tol", label: "Tolerance", def: 5, step: 0.5, unit: "±%", tip: "<b>How far the ratio may be from the target.</b> Whole tooth counts rarely hit the target exactly. ±2–5% is normal. A wider band gives more candidates." }
+    ]},
+    { group: "Tooth count ranges", items: [
+      { range: ["zsMin", "zsMax"], label: "Sun Zs", def: [17, 30], tip: "<b>Teeth on the sun gear</b>, which sits on the motor shaft. Fewer teeth give more reduction but a smaller root diameter for the shaft spline. Josh's guidance is 17 or more.<br>" + UNDERCUT },
+      { range: ["zp1Min", "zp1Max"], label: "Planet step 1 Zp1", def: [30, 70], tip: "<b>Teeth on the large planet step</b>, which meshes with the sun. Stage 1 reduction is Zp1/Zs. A big Zp1 gives a lot of reduction but makes the planets large, which limits how many fit around the sun." },
+      { range: ["zp2Min", "zp2Max"], label: "Planet step 2 Zp2", def: [17, 36], tip: "<b>Teeth on the small planet step</b>, which meshes with the ring gear. It sits on the same shaft as step 1. Its root diameter must leave room for the planet bearing. Josh's guidance is 17 or more.<br>" + UNDERCUT },
+      { range: ["zrMin", "zrMax"], label: "Ring Zr", def: [60, 110], tip: "<b>Internal teeth on the ring gear.</b> Stage 2 reduction is Zr/Zp2. The ring's size, its module and the rim thickness set the outer diameter that has to fit in the wheel." }
+    ]},
+    { group: "Modules and tooth form", items: [
+      { id: "m1s", type: "text", label: "Stage 1 modules m₁", def: "1.5, 2", unit: "mm", tip: "<b>Module = pitch diameter ÷ number of teeth</b> (mm). It sets the tooth size: a bigger module gives stronger but fewer teeth for the same diameter. Stage 1 is sun ↔ planet step 1.<br>Josh's range for Formula Student is <b>1.5–3 mm</b>. Smaller teeth are weaker in bending, more sensitive to manufacturing errors and deflection (a 20 µm error is a bigger share of a small tooth), and end up with thin tips.<br>Stick to the <b>ISO 54 standard series</b> (1, 1.25, 1.5, 2, 2.5, 3, 4 …) so standard hobs and gauges can be used, which is cheaper and quicker. Other values get a warning. List several values to compare." },
+      { id: "m2s", type: "text", label: "Stage 2 modules m₂", def: "1.5, 2", unit: "mm", tip: "<b>Module of stage 2</b> (planet step 2 ↔ ring). The torque in stage 2 is higher by the stage-1 ratio, so the tangential force is larger. This stage usually needs a bigger module or a wider face. With a 140 mm ring OD, m₂ = 2 struggles to reach high ratios because the ring can only have about 60 teeth. Same 1.5–3 mm range and standard series as stage 1." },
+      { id: "ha1", label: "Addendum factor stage 1", def: 1.0, step: 0.05, unit: "× m", tip: "<b>Addendum factor ha:</b> how far the tooth sticks out past the pitch circle, as a multiple of the module. Standard 1.0, Josh's range 1.0–1.4.<br>Raising it lengthens the tooth. That gives a higher contact ratio and smoother running (the usual fix for a low contact ratio), but a thinner, more pointed tip and a longer lever arm for bending. The dedendum must grow with it (hf ≥ ha + 0.25) to keep the tip-to-root clearance. Non-standard tooth heights need a matching cutter or grinding, so check with the gear maker." },
+      { id: "hf1", label: "Dedendum factor stage 1", def: 1.25, step: 0.05, unit: "× m", tip: "<b>Dedendum factor hf:</b> how deep the root goes below the pitch circle, as a multiple of the module. Standard 1.25 (addendum 1.0 + 0.25 clearance), Josh's range 1.0–1.7.<br>A deeper root gives more tip clearance but a weaker root, less room under the sun for the shaft and under the planet for its bearing, and a larger ring OD." },
+      { id: "ha2", label: "Addendum factor stage 2", def: 1.0, step: 0.05, unit: "× m", tip: "<b>Addendum factor of stage 2</b> (planet step 2 and ring). See stage 1. On the ring, the addendum points inward towards the centre." },
+      { id: "hf2", label: "Dedendum factor stage 2", def: 1.25, step: 0.05, unit: "× m", tip: "<b>Dedendum factor of stage 2.</b> See stage 1. A deeper ring root pushes the ring OD out." },
+      { id: "alpha", label: "Pressure angle αn", def: 20, step: 0.5, unit: "°", tip: "<b>Angle of the tooth flank.</b> 20° is the standard and what most cutters are made for. A larger angle (up to 25°) gives stronger teeth but more radial load on the bearings and a lower contact ratio. ISO 6336 is only valid from 15° to 25°, so values outside that get a warning." },
+      { id: "beta1", label: "Helix angle stage 1", def: 0, step: 1, unit: "°", tip: "<b>Tooth twist angle.</b> 0° gives spur gears: simple, cheap, no axial force, and very common in motorsport. Helical gears (e.g. 15–25°) run quieter and share load over more teeth, but push axially, so the bearings must take thrust. On the stepped planet, use the <b>same helix hand on both steps</b> so their axial forces work against each other. ISO 6336 is only valid up to 30°." },
+      { id: "beta2", label: "Helix angle stage 2", def: 0, step: 1, unit: "°", tip: "<b>Helix angle of stage 2.</b> See stage 1. Most Formula Student gearboxes use spur gears (0°) in both stages." },
+      { id: "bf1", label: "Face width stage 1", def: 10, step: 0.5, unit: "× m", tip: "<b>Face width as a multiple of the module</b> (b = factor × m₁). Josh's starting point is 7–12 × module; values outside that get a warning. This is the contact width used in the stress estimate. Make one gear of each pair 1–2 mm wider so misalignment doesn't leave the tooth edges carrying the load." },
+      { id: "bf2", label: "Face width stage 2", def: 10, step: 0.5, unit: "× m", tip: "<b>Face width of stage 2 as a multiple of m₂.</b> This mesh carries the higher force, so it often needs the wider face. Same 7–12 × module guidance." }
+    ]},
+    { group: "Centre distance and profile shift", items: [
+      { id: "awMode", type: "select", label: "Working centre distance", def: "mean",
+        options: [["mean", "Mean of both stages"], ["s1", "Stage 1 at zero shift"], ["s2", "Stage 2 at zero shift"]],
+        tip: "<b>Distance from the sun axis to each planet axis.</b> Both meshes on a stepped planet must run at the same distance, but the plain tooth counts usually give two slightly different values. Profile shift makes up the difference.<br><b>Mean:</b> split the correction between both stages.<br><b>Stage 1/2 at zero shift:</b> keep that stage standard and correct only the other one." },
+      { id: "maxXg", label: "Max |x| per gear", def: 0.5, step: 0.05, tip: "<b>Largest profile shift allowed on any single gear.</b> Profile shift moves the cutting tool in or out when the teeth are made: +x gives a thicker root and a thinner tip, −x the opposite. Josh's range is −0.5 to +0.5.<br>Each stage needs a total shift (Σx) to run at the shared centre distance. The calculator splits it between the two gears, gives small gears enough to avoid undercut, and rejects the candidate if no split stays inside this limit." }
+    ]},
+    { group: "Packaging", items: [
+      { id: "maxOD", label: "Max ring OD", def: 140, step: 1, unit: "mm", tip: "<b>Largest outer diameter the ring gear may have.</b> It's limited by the inside of the rim, the brake and the hub bearing. Your rim's 144 mm bolt circle sits outside this, so the ring needs to be clearly smaller to leave room for a flange and bolts." },
+      { id: "rimK", label: "Ring rim thickness", def: 3, step: 0.25, unit: "× m₂", tip: "<b>Material between the tooth roots and the ring's outer diameter</b>, as a multiple of the module. A thin rim flexes and cracks at the tooth root; the strength estimate raises the ring's bending stress below 3.5 × m (ISO rim factor YB). The checklist's minimum is 1 × tooth height (2.25 × m). Use more where bolt holes or a spline cut into the rim." },
+      { id: "clear", label: "Planet tip clearance", def: 1.0, step: 0.25, unit: "mm", tip: "<b>Minimum gap between the tips of neighbouring planets.</b> Too many planets or too-large planets will collide. About 1 mm or 0.5 × module is a sensible minimum." },
+      { id: "minSunRoot", label: "Min sun root Ø", def: 12, step: 0.5, unit: "mm", tip: "<b>Smallest allowed sun-gear root diameter.</b> The sun sits on, or is machined into, the motor shaft, so its root diameter must leave room for the spline or bore plus a solid rim underneath the teeth." },
+      { id: "minPlanetRoot", label: "Min planet root Ø", def: 18, step: 0.5, unit: "mm", tip: "<b>Smallest allowed root diameter of either planet step.</b> The planet bearing (usually a needle bearing) sits inside the planet. Root Ø ≥ bearing OD + 2 × rim (~3 × module). Josh: don't make the planets too small." },
+      { id: "minDiff", label: "Min Zr − Zp2", def: 10, step: 1, tip: "<b>Minimum difference between ring and planet tooth counts.</b> If an internal gear and its pinion have too few teeth between them, their tips interfere when assembling or running. About 10 or more is safe at 20°." }
+    ]},
+    { group: "Geometry limits", items: [
+      { id: "maxStage", label: "Max ratio per mesh", def: 8, step: 0.5, tip: "<b>Largest reduction in a single mesh</b> (Zp1/Zs for stage 1, Zr/Zp2 for stage 2). Gear stages normally run between 1:1 and 8:1. Beyond that the small gear is tiny compared with its mate and wears quickly." },
+      { id: "minEps", label: "Min contact ratio εα", def: 1.1, step: 0.05, tip: "<b>Transverse contact ratio εα:</b> the average number of tooth pairs in contact. Below 1 the drive isn't continuous. Josh's minimum is 1.1. Motorsport gears often sit near 1–1.5, general gears near 2. A whole number is good for noise. ISO 6336 is only valid up to 2.5, so higher values get a warning. Raise the addendum to increase it." },
+      { id: "minSa", label: "Min tooth tip thickness", def: 1.0, step: 0.1, unit: "mm", tip: "<b>Thickness of each tooth at its tip</b> (normal section). A tip that is too thin gets hardened all the way through during case hardening and goes brittle, so it can chip off. Josh's minimum is about 1 mm; you might go lower after checking the heat-treat case depth." },
+      { id: "minCr", label: "Min tip-to-root clearance", def: 0.25, step: 0.05, unit: "mm", tip: "<b>Gap between one gear's tip and the other gear's root</b> at the working centre distance, checked both ways on both meshes. It leaves room for tolerances and oil (squeezing oil out of a tight gap costs power) and stops the tip hitting the root fillet. Standard teeth give 0.25 × module; Josh's minimum is 0.25 mm." }
+    ]},
+    { group: "Rules", items: [
+      { id: "reqAssembly", type: "check", label: "Equally spaced planets", def: true, tip: "<b>Assembly condition.</b> Evenly spaced planets (120° apart for 3) fit only when (Zs·Zp2 + Zr·Zp1) ÷ (N·gcd(Zp1, Zp2)) is a whole number. Uneven spacing is possible but makes the carrier and balancing harder." },
+      { id: "reqHunt", type: "check", label: "Hunting-tooth ratios only", def: true, tip: "<b>Hunting tooth:</b> the meshing tooth counts share no common factor. Every tooth then meets every tooth on the other gear in turn, which spreads wear and makes defects less likely to repeat on the same pair. The checklist says to make sure of this." },
+      { id: "reqStrength", type: "check", label: "Meet strength targets", def: true, tip: "<b>Reject candidates that miss the strength targets</b> below: the contact stress limit and the contact and bending safety factors from the rough ISO 6336 estimate. Untick to rank everything and see the safety factors in the table." }
+    ]},
+    { group: "Strength (rough ISO 6336)", items: [
+      { id: "KA", label: "Shock factor KA", def: 1.5, step: 0.05, tip: "<b>Shock (application) factor KA.</b> Multiplies the peak motor torque to cover shock loads from the drivetrain: kerbs, wheel hop, launches. Josh suggests 1.5 × peak torque (to be confirmed). It is applied to every force and stress." },
+      { id: "Kg", label: "Load-sharing factor Kγ", def: 1.15, step: 0.05, tip: "<b>How unevenly the torque splits between planets</b> because of manufacturing errors. 1.0 would be a perfect split. About 1.1–1.2 for 3 planets, higher for 4 or more unless the sun floats. Tolerances are very important in planetary gears." },
+      { id: "Kv", label: "Dynamic factor Kv", def: 1.1, step: 0.05, tip: "<b>Dynamic factor Kv.</b> Extra tooth load from tooth errors at speed. About 1.05–1.2 for precision ground gears. MASTA calculates it from the accuracy grade and speed." },
+      { id: "KHb", label: "Face load factor KHβ", def: 1.3, step: 0.05, tip: "<b>Face load factor KHβ</b> (also used for bending as KFβ). Covers uneven load across the face width from misalignment and deflection. 1.2–1.5 is a starting guess. MASTA works it out from system deflection and micro geometry. Josh's target is under 1 µm of mesh misalignment per mm of face width." },
+      { id: "SHmin", label: "Min contact safety factor", def: 1.3, step: 0.05, tip: "<b>Required contact (pitting) safety factor SH.</b> Josh's slides give > 1.3; the checklist gives 1.1. The slide value is used by default." },
+      { id: "SFmin", label: "Min bending safety factor", def: 1.6, step: 0.05, tip: "<b>Required bending safety factor SF.</b> Josh's slides give > 1.6; the checklist gives 1.3. Bending failure breaks teeth off, so it gets the bigger margin." },
+      { id: "sHmax", label: "Max contact stress", def: 2200, step: 50, unit: "MPa", tip: "<b>Contact stress limit</b>, whatever the material. Hewland work to below 2200 MPa for typical use and up to 2400 MPa for extreme low-life motorsport." },
+      { id: "ZNT", label: "Contact life factor ZNT", def: 1.0, step: 0.05, tip: "<b>Life factor for contact ZNT.</b> 1.0 rates the gear for very long life, which is conservative. A short life such as a racing season allows more (ISO allows up to about 1.6 for very few cycles). Get the real value from a duty cycle in MASTA. The sun sees N contacts per revolution, so it uses up its life fastest." },
+      { id: "YNT", label: "Bending life factor YNT", def: 1.0, step: 0.05, tip: "<b>Life factor for bending YNT.</b> 1.0 rates for very long life. For few load cycles ISO allows up to about 2.5 for case-hardened steel. Leave at 1 until you have a duty cycle." }
+    ]},
+    { group: "Materials", items: [
+      { id: "matS", type: "select", label: "Sun", def: "en36", options: MAT_OPTS, tip: matTip("sun") },
+      { id: "matP1", type: "select", label: "Planet step 1", def: "en36", options: MAT_OPTS, tip: matTip("large planet step") },
+      { id: "matP2", type: "select", label: "Planet step 2", def: "en36", options: MAT_OPTS, tip: matTip("small planet step") },
+      { id: "matR", type: "select", label: "Ring", def: "en40n", options: MAT_OPTS, tip: matTip("ring gear") },
+      { id: "cHlim", label: "Custom σHlim", def: 1500, step: 10, unit: "MPa", tip: "<b>Allowable contact stress of the custom material</b> (ISO 6336-5 σHlim). Used for any gear set to “Custom”." },
+      { id: "cFlim", label: "Custom σFlim", def: 500, step: 10, unit: "MPa", tip: "<b>Allowable bending stress of the custom material</b> (ISO 6336-5 σFlim, i.e. σFE ÷ 2). Used for any gear set to “Custom”." }
+    ]},
+    { group: "Motor and vehicle", items: [
+      { id: "T", label: "Motor peak torque", def: 21, step: 0.5, unit: "Nm", tip: "<b>Highest motor torque.</b> Used for the tooth forces and the wheel torque. Take it from the motor datasheet, or use the torque limit set in the inverter if that is lower." },
+      { id: "n", label: "Motor max speed", def: 20000, step: 500, unit: "rpm", tip: "<b>Highest motor speed.</b> Divided by the ratio, it gives wheel speed and top speed, plus the planet bearing speed." },
+      { id: "rw", label: "Tyre rolling radius", def: 0.203, step: 0.001, unit: "m", tip: "<b>Loaded rolling radius of the tyre</b> (slightly smaller than the free radius). A 16 × 7.5-10 FS tyre is about 0.20 m, a 13-inch tyre about 0.23 m." },
+      { id: "eta", label: "Gearbox efficiency", def: 0.97, step: 0.01, tip: "<b>Share of power that reaches the wheel.</b> A stepped planetary with ground gears and oil lubrication manages about 0.95–0.98." },
+      { id: "Fz", label: "Wheel normal load", def: 900, step: 10, unit: "N", tip: "<b>Vertical load on the driven wheel</b> under hard acceleration, including weight transfer and aero downforce. Together with μ it gives the grip-limited wheel torque. More torque than that just spins the wheel." },
+      { id: "mu", label: "Tyre grip μ", def: 1.6, step: 0.05, tip: "<b>Longitudinal friction coefficient</b> of the tyre. FS slicks reach about 1.4–1.8 on warm tarmac." }
+    ]}
+  ];
+
+  var form = document.getElementById("form");
+  var STORE_KEY = "stepped-planetary-inputs-v2";
+
+  function esc(t) { return (t || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  // ---------- Hover popups ----------
+  var tipEl = document.createElement("div");
+  tipEl.className = "tip"; tipEl.id = "tip"; tipEl.setAttribute("role", "tooltip");
+  document.body.appendChild(tipEl);
+  var tipFor = null;
+  function showTip(el) {
+    var html = el.getAttribute("data-tip"); if (!html) return;
+    tipFor = el; tipEl.innerHTML = html; tipEl.style.display = "block";
+    var r = el.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    var inAside = !!el.closest("aside") && vw > 820;
+    var left, top;
+    if (inAside) { left = el.closest("aside").getBoundingClientRect().right + 10; top = r.top + r.height / 2 - 18; }
+    else { left = Math.min(Math.max(8, r.left), vw - tw - 8); top = r.bottom + 6; if (top + th > vh - 8) top = r.top - th - 6; }
+    top = Math.max(8, Math.min(top, vh - th - 8));
+    tipEl.style.left = left + "px"; tipEl.style.top = top + "px";
+  }
+  function hideTip() { tipFor = null; tipEl.style.display = "none"; }
+  document.addEventListener("mouseover", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (t && t !== tipFor) showTip(t); else if (!t && tipFor) hideTip(); });
+  document.addEventListener("focusin", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (t) showTip(t); });
+  document.addEventListener("focusout", hideTip);
+  window.addEventListener("scroll", hideTip, true);
+
+  function buildForm() {
+    var html = "";
+    FIELDS.forEach(function (g) {
+      html += '<fieldset><legend>' + g.group + '</legend>';
+      g.items.forEach(function (f) {
+        if (f.type === "check") {
+          html += '<label class="check" for="' + f.id + '" data-tip="' + esc(f.tip) + '"><input type="checkbox" id="' + f.id + '"' + (f.def ? " checked" : "") + '><span class="lbl">' + f.label + '</span></label>';
+          return;
+        }
+        var lid = f.range ? f.range[0] : f.id;
+        html += '<div class="field" data-tip="' + esc(f.tip) + '"><label class="lbl" for="' + lid + '">' + f.label + '</label><div class="inputs">';
+        if (f.range) {
+          html += '<input type="number" id="' + f.range[0] + '" value="' + f.def[0] + '" step="1" min="1" aria-label="' + f.label + ' minimum">' +
+                  '<span class="dash">–</span>' +
+                  '<input type="number" id="' + f.range[1] + '" value="' + f.def[1] + '" step="1" min="1" aria-label="' + f.label + ' maximum">';
+        } else if (f.type === "select") {
+          html += '<select id="' + f.id + '">' + f.options.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f.def ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>';
+        } else if (f.type === "text") {
+          html += '<input type="text" id="' + f.id + '" value="' + f.def + '">';
+        } else {
+          html += '<input type="number" id="' + f.id + '" value="' + f.def + '" step="' + (f.step || 1) + '">';
+        }
+        if (f.unit) html += '<span class="unit">' + f.unit + '</span>';
+        html += '</div>';
+        html += '</div>';
+      });
+      html += '</fieldset>';
+    });
+    form.innerHTML = html;
+  }
+
+  function allIds() {
+    var ids = [];
+    FIELDS.forEach(function (g) { g.items.forEach(function (f) { if (f.range) { ids.push(f.range[0], f.range[1]); } else ids.push(f.id); }); });
+    return ids;
+  }
+
+  function saveInputs() {
+    try {
+      var o = {};
+      allIds().forEach(function (id) { var el = document.getElementById(id); o[id] = el.type === "checkbox" ? el.checked : el.value; });
+      localStorage.setItem(STORE_KEY, JSON.stringify(o));
+    } catch (e) { /* storage unavailable */ }
+  }
+  function loadInputs() {
+    try {
+      var s = localStorage.getItem(STORE_KEY); if (!s) return;
+      var o = JSON.parse(s);
+      Object.keys(o).forEach(function (id) { var el = document.getElementById(id); if (!el) return; if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id]; });
+    } catch (e) { /* ignore */ }
+  }
+
+  function num(id) { return parseFloat(document.getElementById(id).value); }
+  function int(id) { return parseInt(document.getElementById(id).value, 10); }
+  function val(id) { return document.getElementById(id).value; }
+  function chk(id) { return document.getElementById(id).checked; }
+  function list(id) { return val(id).split(/[,;\s]+/).map(Number).filter(function (v) { return isFinite(v) && v > 0; }); }
+
+  function readParams() {
+    return {
+      mode: val("mode"),
+      Ns: list("Ns").map(Math.round).filter(function (v) { return v >= 2; }),
+      target: num("target"), tol: num("tol"),
+      zs: [int("zsMin"), int("zsMax")], zp1: [int("zp1Min"), int("zp1Max")], zp2: [int("zp2Min"), int("zp2Max")], zr: [int("zrMin"), int("zrMax")],
+      m1s: list("m1s"), m2s: list("m2s"),
+      ha1: num("ha1"), hf1: num("hf1"), ha2: num("ha2"), hf2: num("hf2"),
+      alpha: num("alpha"), beta1: num("beta1"), beta2: num("beta2"), bf1: num("bf1"), bf2: num("bf2"),
+      awMode: val("awMode"), maxXg: num("maxXg"),
+      maxOD: num("maxOD"), rimK: num("rimK"), clear: num("clear"), minSunRoot: num("minSunRoot"), minPlanetRoot: num("minPlanetRoot"), minDiff: num("minDiff"),
+      maxStage: num("maxStage"), minEps: num("minEps"), minSa: num("minSa"), minCr: num("minCr"),
+      reqAssembly: chk("reqAssembly"), reqHunt: chk("reqHunt"), reqStrength: chk("reqStrength"),
+      KA: num("KA"), Kg: num("Kg"), Kv: num("Kv"), KHb: num("KHb"), SHmin: num("SHmin"), SFmin: num("SFmin"), sHmax: num("sHmax"), ZNT: num("ZNT"), YNT: num("YNT"),
+      matS: val("matS"), matP1: val("matP1"), matP2: val("matP2"), matR: val("matR"), cHlim: num("cHlim"), cFlim: num("cFlim"),
+      T: num("T"), n: num("n"), rw: num("rw"), eta: num("eta"), Fz: num("Fz"), mu: num("mu")
+    };
+  }
+
+  // ---------- Gear maths ----------
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = b; b = a % b; a = t; } return a; }
+  function inv(a) { return Math.tan(a) - a; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  // profile-shift sum required to move a pair from reference centre distance a0 to working distance aw
+  function sumX(a0, aw, alphaT, alphaN, zsum) {
+    var c = a0 * Math.cos(alphaT) / aw;
+    if (!(c > -1 && c < 1)) return NaN;
+    var aW = Math.acos(c);
+    return (inv(aW) - inv(alphaT)) * zsum / (2 * Math.tan(alphaN));
+  }
+  function ratioFor(mode, Zs, Zp1, Zp2, Zr) {
+    var k = (Zp1 * Zr) / (Zs * Zp2);
+    return mode === "ringOut" ? k : 1 + k;
+  }
+  function geomConst(p) {
+    var an = p.alpha * DEG, b1 = p.beta1 * DEG, b2 = p.beta2 * DEG, cb1 = Math.cos(b1), cb2 = Math.cos(b2);
+    return { an: an, tan: Math.tan(an), sin2: Math.pow(Math.sin(an), 2), b1: b1, b2: b2, cb1: cb1, cb2: cb2,
+      at1: Math.atan(Math.tan(an) / cb1), at2: Math.atan(Math.tan(an) / cb2) };
+  }
+  function xMin(z, ha, G, beta) { var zn = z / Math.pow(Math.cos(beta), 3); return ha - zn * G.sin2 / 2; }
+  function matLim(p, k) { return k === "custom" ? { H: p.cHlim, F: p.cFlim } : MATERIALS[k] || MATERIALS.en36; }
+  function isStdModule(m) { return STD_MODULES.some(function (s) { return Math.abs(s - m) < 1e-9; }); }
+
+  // Suggested split of the profile-shift sums between the gears of each mesh. Returns null if impossible.
+  function autoSplit(c, p, G) {
+    var L = p.maxXg;
+    var xmS = xMin(c.Zs, p.ha1, G, G.b1), xmP1 = xMin(c.Zp1, p.ha1, G, G.b1), xmP2 = xMin(c.Zp2, p.ha2, G, G.b2);
+    // stage 1: x_sun + x_P1 = Σx1
+    var S1 = c.x1, lo1 = Math.max(-L, xmS, S1 - L), hi1 = Math.min(L, S1 - Math.max(-L, xmP1));
+    if (lo1 > hi1 + 1e-12) return null;
+    var u = c.Zp1 / c.Zs, prod = c.Zs * c.Zp1;
+    var t1 = (prod > 100 && u > 1) ? S1 / 2 + (0.5 - S1 / 2) * Math.log(u) / Math.log(prod / 100) : S1 / 2;
+    var xs = clamp(t1, lo1, hi1);
+    // stage 2: x_ring − x_P2 = Σx2
+    var S2 = c.x2, lo2 = Math.max(-L, xmP2, -L - S2), hi2 = Math.min(L, L - S2);
+    if (lo2 > hi2 + 1e-12) return null;
+    var xp2 = clamp(-S2 / 2, lo2, hi2);
+    return { xs: xs, xp2: xp2, lo1: lo1, hi1: Math.max(lo1, hi1), lo2: lo2, hi2: Math.max(lo2, hi2) };
+  }
+  // Values across [lo, hi], nearest to the suggested value first
+  function grid(v, lo, hi, n) {
+    var out = [];
+    for (var j = 0; j < n; j++) out.push(lo + (hi - lo) * j / (n - 1));
+    return out.sort(function (a, b) { return Math.abs(a - v) - Math.abs(b - v); });
+  }
+  var SPLIT_FIXABLE = { contact: 1, tipThick: 1, tipRoot: 1, sHmax: 1, SH: 1, SF: 1, adjacency: 1, od: 1 };
+  // Suggested split first; if it fails a check that the split affects, try other splits in the allowed range.
+  function bestSplit(c, p, G, sp) {
+    var r = evaluate(c, p, G, sp.xs, sp.xp2);
+    if (!r.fail || !SPLIT_FIXABLE[r.fail]) return r;
+    var g1 = grid(sp.xs, sp.lo1, sp.hi1, 7), g2 = grid(sp.xp2, sp.lo2, sp.hi2, 7);
+    for (var a = 0; a < g1.length; a++) for (var b = 0; b < g2.length; b++) {
+      var t = evaluate(c, p, G, g1[a], g2[b]);
+      if (!t.fail) { t.adjusted = true; return t; }
+    }
+    return r;
+  }
+
+  function sqrtDiff(ra, rb) { return ra > rb ? Math.sqrt(ra * ra - rb * rb) : NaN; }
+  // Normal tooth thickness at the tip circle. internal = ring gear (space behaves like an external tooth).
+  function tipThick(z, mt, x, d, da, at, beta, G, internal) {
+    var rb = d / 2 * Math.cos(at);
+    if (!(da / 2 > rb)) return NaN;
+    var aa = Math.acos(rb / (da / 2)), s;
+    if (internal) {
+      var e = mt * (Math.PI / 2 + 2 * x * G.tan);
+      s = Math.PI * da / z - da * (e / d + inv(at) - inv(aa));
+    } else {
+      var st = mt * (Math.PI / 2 + 2 * x * G.tan);
+      s = da * (st / d + inv(at) - inv(aa));
+    }
+    return s * Math.cos(Math.atan(Math.tan(beta) * da / d));
+  }
+  function yfs(z, x, beta) { var zn = z / Math.pow(Math.cos(beta), 3); return 3.47 + 13.2 / zn - 27.9 * x / zn + 0.092 * x * x; }
+  function meshStress(p, Ft, d1, b, mn, z1, z2, internal, eps, beta, at, awt) {
+    var bb = Math.atan(Math.tan(beta) * Math.cos(at));
+    var ZH = Math.sqrt(2 * Math.cos(bb) * Math.cos(awt) / (Math.pow(Math.cos(at), 2) * Math.sin(awt)));
+    var epsb = b * Math.sin(beta) / (Math.PI * mn);
+    var Ze = epsb >= 1 ? Math.sqrt(1 / eps) : Math.sqrt(Math.max(0, (4 - eps) / 3 * (1 - epsb) + epsb / eps));
+    var Zb = 1 / Math.sqrt(Math.cos(beta));
+    var u = z2 / z1, uf = internal ? (u - 1) / u : (u + 1) / u;
+    var sH = ZH * 189.8 * Ze * Zb * Math.sqrt(Ft / (d1 * b) * uf) * Math.sqrt(p.Kv * p.KHb);
+    var Yeps = 0.25 + 0.75 / (eps / Math.pow(Math.cos(bb), 2));
+    var Ybeta = 1 - Math.min(epsb, 1) * Math.min(beta / DEG, 30) / 120;
+    return { sH: sH, ZH: ZH, epsb: epsb, awt: awt, sF0: Ft / (b * mn) * Yeps * Ybeta * p.Kv * p.KHb };
+  }
+
+  var BASE_KEYS = ["mode", "N", "m1", "m2", "Zs", "Zp1", "Zp2", "Zr", "i", "err", "a01", "a02", "aw", "x1", "x2", "asmVal", "asmOk", "hunt"];
+  // Full geometry + strength evaluation for one candidate at a given split (x_sun, x_P2).
+  function evaluate(c, p, G, xs, xp2) {
+    var r = {}; BASE_KEYS.forEach(function (k) { r[k] = c[k]; });
+    var m1 = c.m1, m2 = c.m2, mt1 = m1 / G.cb1, mt2 = m2 / G.cb2, aw = c.aw;
+    var xp1 = c.x1 - xs, xr = c.x2 + xp2;
+    var ds = mt1 * c.Zs, dp1 = mt1 * c.Zp1, dp2 = mt2 * c.Zp2, dr = mt2 * c.Zr;
+    var das = ds + 2 * m1 * (p.ha1 + xs), dfs = ds - 2 * m1 * (p.hf1 - xs);
+    var dap1 = dp1 + 2 * m1 * (p.ha1 + xp1), dfp1 = dp1 - 2 * m1 * (p.hf1 - xp1);
+    var dap2 = dp2 + 2 * m2 * (p.ha2 + xp2), dfp2 = dp2 - 2 * m2 * (p.hf2 - xp2);
+    var dar = dr - 2 * m2 * (p.ha2 - xr), dfr = dr + 2 * m2 * (p.hf2 + xr);
+    var ringOD = dfr + 2 * p.rimK * m2;
+    var cat1 = Math.cos(G.at1), cat2 = Math.cos(G.at2);
+    var awt1 = Math.acos(Math.min(1, c.a01 * cat1 / aw)), awt2 = Math.acos(Math.min(1, c.a02 * cat2 / aw));
+    var eps1 = (sqrtDiff(das / 2, ds / 2 * cat1) + sqrtDiff(dap1 / 2, dp1 / 2 * cat1) - aw * Math.sin(awt1)) / (Math.PI * mt1 * cat1);
+    var eps2 = (sqrtDiff(dap2 / 2, dp2 / 2 * cat2) - sqrtDiff(dar / 2, dr / 2 * cat2) + aw * Math.sin(awt2)) / (Math.PI * mt2 * cat2);
+    var saS = tipThick(c.Zs, mt1, xs, ds, das, G.at1, G.b1, G, false);
+    var saP1 = tipThick(c.Zp1, mt1, xp1, dp1, dap1, G.at1, G.b1, G, false);
+    var saP2 = tipThick(c.Zp2, mt2, xp2, dp2, dap2, G.at2, G.b2, G, false);
+    var saR = tipThick(c.Zr, mt2, xr, dr, dar, G.at2, G.b2, G, true);
+    var cr1 = Math.min(aw - das / 2 - dfp1 / 2, aw - dap1 / 2 - dfs / 2);
+    var cr2 = Math.min(dfr / 2 - aw - dap2 / 2, dar / 2 - aw - dfp2 / 2);
+    var gap = 2 * aw * Math.sin(Math.PI / c.N) - Math.max(dap1, dap2);
+    var xmS = xMin(c.Zs, p.ha1, G, G.b1), xmP1 = xMin(c.Zp1, p.ha1, G, G.b1), xmP2 = xMin(c.Zp2, p.ha2, G, G.b2);
+    // loads and stresses
+    var b1 = p.bf1 * m1, b2 = p.bf2 * m2;
+    var Ft1 = 2000 * p.T * p.KA * p.Kg / (c.N * ds), Ft2 = Ft1 * dp1 / dp2;
+    var s1 = meshStress(p, Ft1, ds, b1, m1, c.Zs, c.Zp1, false, eps1, G.b1, G.at1, awt1);
+    var s2 = meshStress(p, Ft2, dp2, b2, m2, c.Zp2, c.Zr, true, eps2, G.b2, G.at2, awt2);
+    var YB = p.rimK >= 3.5 ? 1 : 1.15 * Math.log(8.324 / Math.max(p.rimK, 1.75));
+    var sF = [s1.sF0 * yfs(c.Zs, xs, G.b1), s1.sF0 * yfs(c.Zp1, xp1, G.b1), s2.sF0 * yfs(c.Zp2, xp2, G.b2), s2.sF0 * (3.47 + 0.092 * xr * xr) * YB];
+    var mats = [matLim(p, p.matS), matLim(p, p.matP1), matLim(p, p.matP2), matLim(p, p.matR)];
+    var sHg = [s1.sH, s1.sH, s2.sH, s2.sH];
+    var SH = mats.map(function (m, j) { return m.H * p.ZNT / sHg[j]; });
+    var SF = mats.map(function (m, j) { return m.F * 2 * p.YNT / sF[j]; });
+    var out = {
+      xs: xs, xp1: xp1, xp2: xp2, xr: xr, xmS: xmS, xmP1: xmP1, xmP2: xmP2,
+      mt1: mt1, mt2: mt2, ds: ds, dp1: dp1, dp2: dp2, dr: dr, ringD: dr,
+      das: das, dfs: dfs, dap1: dap1, dfp1: dfp1, dap2: dap2, dfp2: dfp2, dar: dar, dfr: dfr, ringOD: ringOD,
+      awt1: awt1, awt2: awt2, eps1: eps1, eps2: eps2, epsb1: s1.epsb, epsb2: s2.epsb,
+      sa: [saS, saP1, saP2, saR], cr1: cr1, cr2: cr2, gap: gap,
+      sunRoot: dfs, pRoot: Math.min(dfp1, dfp2), b1: b1, b2: b2,
+      Ft1: Ft1, Ft2: Ft2, q1: Ft1 / (b1 * m1), q2: Ft2 / (b2 * m2),
+      sH1: s1.sH, sH2: s2.sH, sF: sF, SH: SH, SF: SF, YB: YB, mats: mats
+    };
+    for (var k in out) r[k] = out[k];
+    r.epsMin = Math.min(eps1, eps2);
+    r.saMin = Math.min(saS, saP1, saP2, saR);
+    r.crMin = Math.min(cr1, cr2);
+    r.sHmax = Math.max(s1.sH, s2.sH);
+    r.SHmin = Math.min.apply(null, SH);
+    r.SFmin = Math.min.apply(null, SF);
+    r.undercut = xs < xmS - 1e-9 || xp1 < xmP1 - 1e-9 || xp2 < xmP2 - 1e-9;
+    r.xOk = Math.max(Math.abs(xs), Math.abs(xp1), Math.abs(xp2), Math.abs(xr)) <= p.maxXg + 1e-9;
+    r.stage1 = c.Zp1 / c.Zs; r.stage2 = c.Zr / c.Zp2;
+    // first failed check (search order)
+    r.fail = null;
+    if (!(ringOD <= p.maxOD)) r.fail = "od";
+    else if (!(gap >= p.clear)) r.fail = "adjacency";
+    else if (!(dfs >= p.minSunRoot)) r.fail = "sunRoot";
+    else if (!(r.pRoot >= p.minPlanetRoot)) r.fail = "planetRoot";
+    else if (r.undercut) r.fail = "undercut";
+    else if (!r.xOk) r.fail = "shift";
+    else if (!(r.epsMin >= p.minEps)) r.fail = "contact";
+    else if (!(r.saMin >= p.minSa)) r.fail = "tipThick";
+    else if (!(r.crMin >= p.minCr)) r.fail = "tipRoot";
+    else if (p.reqStrength && !(r.sHmax <= p.sHmax)) r.fail = "sHmax";
+    else if (p.reqStrength && !(r.SHmin >= p.SHmin)) r.fail = "SH";
+    else if (p.reqStrength && !(r.SFmin >= p.SFmin)) r.fail = "SF";
+    return r;
+  }
+
+  var REASONS = [
+    ["ratio", "Ratio outside target"],
+    ["stageRatio", "Mesh ratio outside 1–max"],
+    ["toothDiff", "Zr − Zp2 too small"],
+    ["od", "Ring too large for OD"],
+    ["shift", "No profile-shift split within limits"],
+    ["assembly", "Won't assemble evenly spaced"],
+    ["hunting", "Common tooth factor"],
+    ["adjacency", "Planets collide"],
+    ["sunRoot", "Sun root too small"],
+    ["planetRoot", "Planet root too small"],
+    ["undercut", "Undercut"],
+    ["contact", "Contact ratio too low"],
+    ["tipThick", "Tooth tip too thin"],
+    ["tipRoot", "Tip-to-root clearance too small"],
+    ["sHmax", "Contact stress over limit"],
+    ["SH", "Contact safety factor too low"],
+    ["SF", "Bending safety factor too low"]
+  ];
+
+  function validate(p) {
+    var errs = [];
+    if (!p.Ns.length) errs.push("Enter at least one planet count (2 or more).");
+    if (!p.m1s.length || !p.m2s.length) errs.push("Enter at least one module for each stage.");
+    [["zs", "Sun"], ["zp1", "Planet step 1"], ["zp2", "Planet step 2"], ["zr", "Ring"]].forEach(function (r) {
+      var v = p[r[0]];
+      if (!(v[0] >= 3 && v[1] >= v[0])) errs.push(r[1] + " range: the minimum must be at least 3 and no larger than the maximum.");
+    });
+    if (!(p.target > 1)) errs.push("Target ratio must be greater than 1.");
+    if (!(p.bf1 > 0 && p.bf2 > 0)) errs.push("Face width factors must be greater than 0.");
+    if (!(p.maxXg >= 0)) errs.push("Max |x| per gear must be 0 or more.");
+    return errs;
+  }
+  // Non-blocking warnings about inputs outside Josh's guidance / ISO 6336 validity
+  function inputWarnings(p) {
+    var w = [];
+    if (p.alpha < 15 || p.alpha > 25) w.push("Pressure angle outside 15–25°: ISO 6336 isn't valid");
+    if (p.beta1 > 30 || p.beta2 > 30) w.push("Helix angle over 30°: ISO 6336 isn't valid");
+    var nonStd = p.m1s.concat(p.m2s).filter(function (m, i, a) { return !isStdModule(m) && a.indexOf(m) === i; });
+    if (nonStd.length) w.push("Non-standard module " + nonStd.join(", ") + " mm");
+    var outRange = p.m1s.concat(p.m2s).filter(function (m, i, a) { return (m < 1.5 || m > 3) && a.indexOf(m) === i; });
+    if (outRange.length) w.push("Module " + outRange.join(", ") + " mm outside Josh's 1.5–3 mm range");
+    [["1", p.bf1], ["2", p.bf2]].forEach(function (b) { if (b[1] < 7 || b[1] > 12) w.push("Face width stage " + b[0] + " is " + b[1] + " × m, outside 7–12 × m"); });
+    [["1", p.ha1, p.hf1], ["2", p.ha2, p.hf2]].forEach(function (s) {
+      if (s[1] < 1 || s[1] > 1.4) w.push("Addendum stage " + s[0] + " outside 1.0–1.4");
+      if (s[2] < 1 || s[2] > 1.7) w.push("Dedendum stage " + s[0] + " outside 1.0–1.7");
+      if (s[2] < s[1] + 0.25 - 1e-9) w.push("Stage " + s[0] + " dedendum is less than addendum + 0.25: tight tip-to-root clearance");
+    });
+    if (p.rimK < 2.25) w.push("Ring rim thinner than 1 × tooth height (2.25 × m)");
+    if (p.rimK < 1.75) w.push("Ring rim under 1.75 × m: outside the ISO rim-factor range");
+    return w;
+  }
+
+  function search(p) {
+    var modes = p.mode === "both" ? ["ringOut", "carrierOut"] : [p.mode];
+    var G = geomConst(p);
+    var iMin = p.target * (1 - p.tol / 100), iMax = p.target * (1 + p.tol / 100), L = p.maxXg;
+    var rej = {}; REASONS.forEach(function (r) { rej[r[0]] = 0; });
+    var res = [], tested = 0, CAP = 50000, passed = 0, worst = -1;
+
+    p.Ns.forEach(function (N) {
+      p.m1s.forEach(function (m1) {
+        p.m2s.forEach(function (m2) {
+          var mt1 = m1 / G.cb1, mt2 = m2 / G.cb2;
+          for (var Zs = p.zs[0]; Zs <= p.zs[1]; Zs++) {
+            for (var Zp1 = p.zp1[0]; Zp1 <= p.zp1[1]; Zp1++) {
+              var a01 = mt1 * (Zs + Zp1) / 2;
+              for (var Zp2 = p.zp2[0]; Zp2 <= p.zp2[1]; Zp2++) {
+                var cz = Zp2 + 2 * a01 / mt2;
+                var lo = Math.max(p.zr[0], Math.floor(cz) - 4), hi = Math.min(p.zr[1], Math.ceil(cz) + 4);
+                for (var Zr = lo; Zr <= hi; Zr++) {
+                  for (var mi = 0; mi < modes.length; mi++) {
+                    var mode = modes[mi];
+                    tested++;
+                    var i = ratioFor(mode, Zs, Zp1, Zp2, Zr);
+                    if (i < iMin || i > iMax) { rej.ratio++; continue; }
+                    var r1 = Zp1 / Zs, r2 = Zr / Zp2;
+                    if (r1 < 1 || r1 > p.maxStage || r2 < 1 || r2 > p.maxStage) { rej.stageRatio++; continue; }
+                    if (Zr - Zp2 < p.minDiff) { rej.toothDiff++; continue; }
+                    // smallest possible OD (ring shift at −L) as a quick bound
+                    if (mt2 * Zr + 2 * m2 * (p.hf2 - L) + 2 * p.rimK * m2 > p.maxOD) { rej.od++; continue; }
+                    var a02 = mt2 * (Zr - Zp2) / 2;
+                    var aw = p.awMode === "s1" ? a01 : p.awMode === "s2" ? a02 : (a01 + a02) / 2;
+                    var x1 = sumX(a01, aw, G.at1, G.an, Zs + Zp1), x2 = sumX(a02, aw, G.at2, G.an, Zr - Zp2);
+                    if (!isFinite(x1) || !isFinite(x2) || Math.abs(x1) > 2 * L || Math.abs(x2) > 2 * L) { rej.shift++; continue; }
+                    var g = gcd(Zp1, Zp2), asmVal = (Zs * Zp2 + Zr * Zp1) / (N * g);
+                    var asmOk = Math.abs(asmVal - Math.round(asmVal)) < 1e-9;
+                    if (p.reqAssembly && !asmOk) { rej.assembly++; continue; }
+                    var hunt = gcd(Zs, Zp1) === 1 && gcd(Zp2, Zr) === 1;
+                    if (p.reqHunt && !hunt) { rej.hunting++; continue; }
+                    var c = { mode: mode, N: N, m1: m1, m2: m2, Zs: Zs, Zp1: Zp1, Zp2: Zp2, Zr: Zr, i: i,
+                      err: (i - p.target) / p.target * 100, a01: a01, a02: a02, aw: aw, x1: x1, x2: x2, asmVal: asmVal, asmOk: asmOk, hunt: hunt };
+                    var sp = autoSplit(c, p, G);
+                    if (!sp) { rej.shift++; continue; }
+                    var r = bestSplit(c, p, G, sp);
+                    if (r.fail) { rej[r.fail]++; continue; }
+                    passed++;
+                    // keep the CAP candidates closest to the target ratio
+                    if (res.length < CAP) { res.push(r); if (res.length === CAP) worst = findWorst(res); }
+                    else if (Math.abs(r.err) < Math.abs(res[worst].err)) { res[worst] = r; worst = findWorst(res); }
+                  }
+                }
+              }
+            }
+          }
+        });
+      });
+    });
+    return { res: res, rej: rej, tested: tested, passed: passed, capped: passed > res.length };
+  }
+  function findWorst(a) { var w = 0; for (var j = 1; j < a.length; j++) if (Math.abs(a[j].err) > Math.abs(a[w].err)) w = j; return w; }
+
+  function estimate(p) {
+    var modes = p.mode === "both" ? 2 : 1;
+    var span = function (r) { return Math.max(0, r[1] - r[0] + 1); };
+    return p.Ns.length * p.m1s.length * p.m2s.length * span(p.zs) * span(p.zp1) * span(p.zp2) * 9 * modes;
+  }
+
+  // ---------- Formatting ----------
+  function f(v, d) { return (v === undefined || v === null || !isFinite(v)) ? "–" : v.toFixed(d); }
+  function big(n) { if (n >= 1e6) return (n / 1e6).toFixed(1) + "M"; if (n >= 1e4) return (n / 1e3).toFixed(0) + "k"; if (n >= 1e3) return (n / 1e3).toFixed(1) + "k"; return String(n); }
+  function sgn(v, d) { return !isFinite(v) ? "–" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d); }
+  function modeTag(m) { return m === "ringOut" ? '<span class="tag ring">Ring out</span>' : '<span class="tag carrier">Carrier out</span>'; }
+  function cls(ok, v) { return '<span class="' + (ok ? "ok" : "bad") + '">' + v + "</span>"; }
+
+  // ---------- Table ----------
+  var COLS = [
+    { k: "mode", t: "Output", l: true, fmt: function (r) { return modeTag(r.mode); } },
+    { k: "N", t: "N", fmt: function (r) { return r.N; } },
+    { k: "m1", t: "m₁", fmt: function (r) { return r.m1; } },
+    { k: "m2", t: "m₂", fmt: function (r) { return r.m2; } },
+    { k: "Zs", t: "Zs", fmt: function (r) { return r.Zs; } },
+    { k: "Zp1", t: "Zp1", fmt: function (r) { return r.Zp1; } },
+    { k: "Zp2", t: "Zp2", fmt: function (r) { return r.Zp2; } },
+    { k: "Zr", t: "Zr", fmt: function (r) { return r.Zr; } },
+    { k: "i", t: "Ratio", fmt: function (r) { return f(r.i, 3); } },
+    { k: "absErr", t: "Δ target", fmt: function (r) { return sgn(r.err, 2) + "%"; } },
+    { k: "ringOD", t: "Ring OD min", fmt: function (r) { return f(r.ringOD, 1); } },
+    { k: "aw", t: "aw mm", fmt: function (r) { return f(r.aw, 3); } },
+    { k: "absX1", t: "Σx₁", fmt: function (r) { return sgn(r.x1, 3); } },
+    { k: "absX2", t: "Σx₂", fmt: function (r) { return sgn(r.x2, 3); } },
+    { k: "epsMin", t: "εα min", fmt: function (r) { return f(r.epsMin, 2); } },
+    { k: "sHmax", t: "σH max", fmt: function (r) { return cls(r.sHmax <= state.p.sHmax, f(r.sHmax, 0)); } },
+    { k: "SHmin", t: "SH min", fmt: function (r) { return cls(r.SHmin >= state.p.SHmin, f(r.SHmin, 2)); } },
+    { k: "SFmin", t: "SF min", fmt: function (r) { return cls(r.SFmin >= state.p.SFmin, f(r.SFmin, 2)); } },
+    { k: "qmax", t: "Max Ft/(b·m)", fmt: function (r) { return f(Math.max(r.q1, r.q2), 0); } },
+    { k: "hunt", t: "Hunting", fmt: function (r) { return r.hunt ? '<span class="ok">yes</span>' : '<span class="warn">no</span>'; } }
+  ];
+  var COL_TIPS = {
+    mode: "Which part drives the wheel: the ring (carrier fixed) or the carrier (ring fixed).",
+    N: "Number of planet clusters.",
+    m1: "Module of stage 1 (sun ↔ planet step 1), mm.",
+    m2: "Module of stage 2 (planet step 2 ↔ ring), mm.",
+    Zs: "Sun teeth.", Zp1: "Teeth on planet step 1 (meshes with the sun).", Zp2: "Teeth on planet step 2 (meshes with the ring).", Zr: "Ring gear internal teeth.",
+    i: "Overall ratio, motor speed ÷ output speed.",
+    absErr: "Deviation from your target ratio.",
+    ringOD: "Smallest ring outer diameter, including the ring's profile shift: root diameter plus the rim thickness on both sides. Bolt holes or a spline come on top.",
+    aw: "Working centre distance shared by both stages, sun axis to planet axis.",
+    absX1: "Profile-shift sum stage 1 needs to run at aw (x_sun + x_planet1).",
+    absX2: "Profile-shift sum stage 2 needs to run at aw (x_ring − x_planet2).",
+    epsMin: "Lower transverse contact ratio of the two meshes. Josh's minimum is 1.1.",
+    sHmax: "Highest contact stress of the two meshes from the rough ISO 6336 estimate, MPa. Limit 2200 MPa (2400 for extreme low life).",
+    SHmin: "Lowest contact safety factor of the four gears, each with its own material.",
+    SFmin: "Lowest bending safety factor of the four gears, each with its own material.",
+    qmax: "Highest tooth force per face width per module of the two stages, N/mm², including KA and Kγ.",
+    hunt: "Yes if neither mesh has a common factor in its tooth counts, which gives even wear."
+  };
+  function key(r, k) {
+    if (k === "absErr") return Math.abs(r.err);
+    if (k === "absX1") return Math.abs(r.x1);
+    if (k === "absX2") return Math.abs(r.x2);
+    if (k === "qmax") return Math.max(r.q1, r.q2);
+    if (k === "hunt") return r.hunt ? 0 : 1;
+    return r[k];
+  }
+
+  var state = { res: [], view: [], brush: {}, sortKey: "absErr", sortDir: 1, selected: null, p: null, G: null, xo: null };
+  var SHOW = 300;
+
+  function sortRes() {
+    var k = state.sortKey, d = state.sortDir;
+    state.res.sort(function (a, b) {
+      var va = key(a, k), vb = key(b, k);
+      if (va < vb) return -d; if (va > vb) return d;
+      return (Math.abs(a.x1) + Math.abs(a.x2)) - (Math.abs(b.x1) + Math.abs(b.x2));
+    });
+  }
+
+  function renderTable() {
+    var thead = document.querySelector("#results thead"), tbody = document.querySelector("#results tbody");
+    thead.innerHTML = "<tr>" + COLS.map(function (c) {
+      var arrow = state.sortKey === c.k ? (state.sortDir === 1 ? " ↑" : " ↓") : "";
+      return '<th tabindex="0" data-tip="' + esc(COL_TIPS[c.k] || "") + '" data-k="' + c.k + '" class="' + (c.l ? "l " : "") + (state.sortKey === c.k ? "sorted" : "") + '">' + c.t + arrow + "</th>";
+    }).join("") + "</tr>";
+    var rows = state.view.slice(0, SHOW);
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td class="l" colspan="' + COLS.length + '" style="padding:18px 8px;color:var(--muted);font-family:var(--font-body)">No combination passes every check. The summary above shows which check removed the most. Widen that limit or the tooth ranges, or untick “Meet strength targets” to see the safety factors.</td></tr>';
+    } else {
+      tbody.innerHTML = rows.map(function (r, idx) {
+        return '<tr tabindex="0" data-idx="' + idx + '" class="' + (r === state.selected ? "selected" : "") + '">' + COLS.map(function (c) { return '<td class="' + (c.l ? "l" : "") + '">' + c.fmt(r) + "</td>"; }).join("") + "</tr>";
+      }).join("");
+    }
+    var nv = state.view.length, nr = state.res.length;
+    var txt = nv > SHOW ? "· top " + SHOW + " of " + nv.toLocaleString() : "· " + nv.toLocaleString();
+    if (nv !== nr) txt += " (plot filter on, " + nr.toLocaleString() + " in total)";
+    document.getElementById("shown").textContent = txt;
+  }
+
+  document.querySelector("#results thead").addEventListener("click", onSort);
+  document.querySelector("#results thead").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSort(e); } });
+  function onSort(e) {
+    var th = e.target.closest("th"); if (!th) return;
+    var k = th.getAttribute("data-k");
+    if (state.sortKey === k) state.sortDir = -state.sortDir; else { state.sortKey = k; state.sortDir = (k === "SHmin" || k === "SFmin" || k === "epsMin") ? -1 : 1; }
+    sortRes(); updateView(); renderTable();
+  }
+  var tbodyEl = document.querySelector("#results tbody");
+  tbodyEl.addEventListener("click", onPick);
+  tbodyEl.addEventListener("keydown", function (e) { if (e.key === "Enter") onPick(e); });
+  function select(r) { state.selected = r; state.xo = null; renderTable(); renderDetail(); if (plotVisible()) drawPlot(); }
+  function onPick(e) {
+    var tr = e.target.closest("tr[data-idx]"); if (!tr) return;
+    select(state.view[+tr.getAttribute("data-idx")]);
+  }
+
+  // ---------- Summary ----------
+  function renderSummary(out, ms, errMsg, warns) {
+    var el = document.getElementById("summary");
+    if (errMsg) { el.innerHTML = '<div class="chips"><span class="chip err">' + errMsg + "</span></div>"; return; }
+    var chips = REASONS.filter(function (r) { return out.rej[r[0]] > 0; })
+      .sort(function (a, b) { return out.rej[b[0]] - out.rej[a[0]]; })
+      .map(function (r) { return '<span class="chip">' + r[1] + ": <b>" + big(out.rej[r[0]]) + "</b></span>"; }).join("");
+    var wchips = (warns || []).map(function (w) { return '<span class="chip warnchip">! ' + w + "</span>"; }).join("");
+    el.innerHTML =
+      '<div class="headline"><span class="big">' + out.passed.toLocaleString() + '</span><span>combinations pass every check</span>' +
+      '<span style="color:var(--muted)">' + big(out.tested) + " checked in " + ms.toFixed(0) + " ms" + (out.capped ? " · the 50,000 closest to the target ratio are kept" : "") + "</span></div>" +
+      (wchips ? '<div><h3 style="margin-bottom:6px">Input warnings</h3><div class="chips">' + wchips + "</div></div>" : "") +
+      (chips ? '<div><h3 style="margin-bottom:6px">Removed by</h3><div class="chips">' + chips + "</div></div>" : "");
+  }
+
+  // ---------- Detail ----------
+  function current() {
+    var r = state.selected; if (!r) return null;
+    if (state.xo) return evaluate(r, state.p, state.G, state.xo.xs, state.xo.xp2);
+    return r;
+  }
+  function renderDetail() {
+    var el = document.getElementById("detailPanel"), r = current(), p = state.p;
+    if (!r) { el.innerHTML = '<div class="empty">Select a row to see its geometry, forces and a scale drawing.</div>'; return; }
+    var an = p.alpha * DEG;
+    var Tout = p.T * r.i * p.eta;
+    var nOut = p.n / r.i;
+    var vmax = nOut * 2 * Math.PI * p.rw / 60 * 3.6;
+    var gripT = p.mu * p.Fz * p.rw;
+    var nc = r.mode === "carrierOut" ? p.n / r.i : 0;
+    var nPlanet = (p.n - nc) * r.Zs / r.Zp1;
+    var vPitch = Math.PI * r.ds * (p.n - nc) / 60000;
+    var Fb = Math.sqrt(Math.pow(r.Ft1 + r.Ft2, 2) + Math.pow((r.Ft1 - r.Ft2) * Math.tan(an), 2));
+    var gripPct = Tout / gripT * 100;
+    var helical = p.beta1 > 0 || p.beta2 > 0;
+
+    var gears = [
+      ["Sun", r.Zs, r.m1, r.xs, r.xmS, r.ds, r.das, r.dfs],
+      ["Planet step 1", r.Zp1, r.m1, r.xp1, r.xmP1, r.dp1, r.dap1, r.dfp1],
+      ["Planet step 2", r.Zp2, r.m2, r.xp2, r.xmP2, r.dp2, r.dap2, r.dfp2],
+      ["Ring (internal)", r.Zr, r.m2, r.xr, null, r.dr, r.dar, r.dfr]
+    ];
+
+    var ucOk = !r.undercut;
+    var checks = [
+      [r.ringOD <= p.maxOD, "Ring OD fits the packaging", f(r.ringOD, 1) + " ≤ " + p.maxOD + " mm"],
+      [r.xOk, "Profile shift per gear within ±" + p.maxXg, "max |x| " + f(Math.max(Math.abs(r.xs), Math.abs(r.xp1), Math.abs(r.xp2), Math.abs(r.xr)), 3)],
+      [ucOk, "No undercut on sun or planets", ucOk ? "x ≥ x_min on all" : "raise x on the small gear"],
+      [r.stage1 >= 1 && r.stage1 <= p.maxStage && r.stage2 >= 1 && r.stage2 <= p.maxStage, "Ratio per mesh within 1–" + p.maxStage, f(r.stage1, 2) + " / " + f(r.stage2, 2)],
+      [r.gap >= p.clear, "Clearance between planets", f(r.gap, 2) + " mm"],
+      [r.asmOk, "Equal-spacing assembly", f(r.asmVal, 3) + (r.asmOk ? " (whole number)" : "")],
+      [r.hunt ? true : "warn", "Hunting tooth", "gcd " + gcd(r.Zs, r.Zp1) + " / " + gcd(r.Zp2, r.Zr)],
+      [r.sunRoot >= p.minSunRoot, "Sun root Ø for shaft", f(r.sunRoot, 2) + " mm"],
+      [r.pRoot >= p.minPlanetRoot, "Planet root Ø for bearing", f(r.pRoot, 2) + " mm"],
+      [r.epsMin >= p.minEps, "Contact ratio εα ≥ " + p.minEps, f(r.eps1, 2) + " / " + f(r.eps2, 2)],
+      [Math.max(r.eps1, r.eps2) <= 2.5 ? true : "warn", "Contact ratio within ISO 6336 (≤ 2.5)", f(Math.max(r.eps1, r.eps2), 2)],
+      [r.saMin >= p.minSa, "Tooth tip thickness ≥ " + p.minSa + " mm", f(r.saMin, 2) + " mm"],
+      [r.crMin >= p.minCr, "Tip-to-root clearance ≥ " + p.minCr + " mm", f(r.cr1, 2) + " / " + f(r.cr2, 2) + " mm"],
+      [r.sHmax <= p.sHmax, "Contact stress ≤ " + p.sHmax + " MPa", f(r.sHmax, 0) + " MPa"],
+      [r.SHmin >= p.SHmin, "Contact safety factor ≥ " + p.SHmin, f(r.SHmin, 2)],
+      [r.SFmin >= p.SFmin, "Bending safety factor ≥ " + p.SFmin, f(r.SFmin, 2)],
+      [isStdModule(r.m1) && isStdModule(r.m2) ? true : "warn", "ISO standard modules", r.m1 + " / " + r.m2 + " mm"],
+      [gripPct >= 95 ? true : "warn", "Wheel torque vs grip limit", f(gripPct, 0) + " %"]
+    ];
+    function icon(ok) { return ok === true ? '<span class="ok">✓</span>' : ok === "warn" ? '<span class="warn">!</span>' : '<span class="bad">✕</span>'; }
+    var xe = state.xo;
+
+    el.innerHTML =
+      '<div class="detail"><div class="subgrid">' +
+        '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2>Zs ' + r.Zs + " · Zp1 " + r.Zp1 + " · Zp2 " + r.Zp2 + " · Zr " + r.Zr + "</h2>" + modeTag(r.mode) +
+        '<span style="color:var(--muted)">N = ' + r.N + " planets · m₁ " + r.m1 + " / m₂ " + r.m2 + " mm</span></div>" +
+        '<div class="tiles">' +
+          tile("Ratio", f(r.i, 3), sgn(r.err, 2) + "% vs target") +
+          tile("Peak wheel torque", f(Tout, 0) + " Nm", "grip limit " + f(gripT, 0) + " Nm") +
+          tile("Top speed", f(vmax, 1) + " km/h", f(nOut, 0) + " rpm at the wheel") +
+          tile("Output direction", r.mode === "ringOut" ? "Reversed" : "Same", r.mode === "ringOut" ? "invert the motor in software" : "as the motor") +
+          tile("Min ring OD", f(r.ringOD, 1) + " mm", "before bolt holes or spline") +
+          tile("Lowest safety factors", "SF " + f(r.SFmin, 2) + " · SH " + f(r.SHmin, 2), "bending · contact, rough ISO 6336") +
+        "</div>" +
+        '<div><h3 style="margin-bottom:6px">Profile shift per gear</h3><div class="xedit" data-tip="' + esc("<b>How each stage's total shift is shared.</b> The calculator suggests a split: stage 1 by the DIN 3992 guideline (balances sliding, gives the sun more), stage 2 balanced between planet and ring, and every small gear at least its undercut limit. If that split fails a check the split affects (tip thickness, clearance, contact ratio, strength), the calculator tries other splits inside the limits and keeps the closest one that passes. Change x_sun or x_P2 to try your own split; the partner gear follows so the centre distance stays the same. Every check, diameter and stress below updates. The table keeps the suggested split.") + '">' +
+          '<label>x_sun <input type="number" id="xsIn" step="0.01" value="' + r.xs.toFixed(3) + '"></label><span class="derived">→ x_P1 ' + sgn(r.xp1, 3) + '</span>' +
+          '<label>x_P2 <input type="number" id="xp2In" step="0.01" value="' + r.xp2.toFixed(3) + '"></label><span class="derived">→ x_ring ' + sgn(r.xr, 3) + '</span>' +
+          (xe ? '<span class="edited">Edited</span><button type="button" id="xAuto" class="mini" style="margin-left:0">Use calculator split</button>' : '<span class="derived">' + (r.adjusted ? "split moved from the DIN 3992 suggestion so every check passes" : "DIN 3992 suggested split") + "</span>") +
+        "</div></div>" +
+        '<div><h3 style="margin-bottom:6px">Gears</h3><div style="overflow-x:auto"><table class="kv"><thead><tr><th>Gear</th><th>z</th><th>m</th><th>x</th><th>x min</th><th>Pitch Ø</th><th>Tip Ø</th><th>Root Ø</th><th>Tip thick.</th><th>σF MPa</th><th>SF</th><th>SH</th><th>Material</th></tr></thead><tbody>' +
+          gears.map(function (g, j) {
+            return "<tr><td>" + g[0] + "</td><td>" + g[1] + "</td><td>" + g[2] + "</td><td>" + sgn(g[3], 3) + "</td><td>" + (g[4] === null ? "–" : sgn(g[4], 2)) + "</td><td>" + f(g[5], 2) + "</td><td>" + f(g[6], 2) + "</td><td>" + f(g[7], 2) + "</td><td>" +
+              cls(r.sa[j] >= p.minSa, f(r.sa[j], 2)) + "</td><td>" + f(r.sF[j], 0) + "</td><td>" + cls(r.SF[j] >= p.SFmin, f(r.SF[j], 2)) + "</td><td>" + cls(r.SH[j] >= p.SHmin, f(r.SH[j], 2)) + '</td><td class="l" style="font-family:var(--font-body)">' + r.mats[j].t.replace(/ \(.*\)/, "") + "</td></tr>";
+          }).join("") +
+        "</tbody></table></div></div>" +
+        '<div><h3 style="margin-bottom:6px">Meshes and loads</h3><div style="overflow-x:auto"><table class="kv"><thead><tr><th></th><th>Stage 1 (sun–P1)</th><th>Stage 2 (P2–ring)</th></tr></thead><tbody>' +
+          "<tr><td>Reference centre distance a₀</td><td>" + f(r.a01, 3) + " mm</td><td>" + f(r.a02, 3) + " mm</td></tr>" +
+          "<tr><td>Working centre distance aw</td><td colspan=\"2\" style=\"text-align:center\">" + f(r.aw, 3) + " mm</td></tr>" +
+          "<tr><td>Profile-shift sum Σx</td><td>" + sgn(r.x1, 3) + "</td><td>" + sgn(r.x2, 3) + " (x_ring − x_P2)</td></tr>" +
+          "<tr><td>Working pressure angle αwt</td><td>" + f(r.awt1 / DEG, 2) + "°</td><td>" + f(r.awt2 / DEG, 2) + "°</td></tr>" +
+          "<tr><td>Ratio of the mesh</td><td>" + f(r.stage1, 3) + "</td><td>" + f(r.stage2, 3) + "</td></tr>" +
+          "<tr><td>Transverse contact ratio εα</td><td>" + cls(r.eps1 >= p.minEps, f(r.eps1, 3)) + "</td><td>" + cls(r.eps2 >= p.minEps, f(r.eps2, 3)) + "</td></tr>" +
+          (helical ? "<tr><td>Axial contact ratio εβ (target ≥ 1)</td><td>" + f(r.epsb1, 2) + "</td><td>" + f(r.epsb2, 2) + "</td></tr>" : "") +
+          "<tr><td>Tip-to-root clearance (min)</td><td>" + cls(r.cr1 >= p.minCr, f(r.cr1, 3)) + " mm</td><td>" + cls(r.cr2 >= p.minCr, f(r.cr2, 3)) + " mm</td></tr>" +
+          "<tr><td>Face width b</td><td>" + f(r.b1, 1) + " mm</td><td>" + f(r.b2, 1) + " mm</td></tr>" +
+          "<tr><td>Tangential force per planet (KA·Kγ incl.)</td><td>" + f(r.Ft1, 0) + " N</td><td>" + f(r.Ft2, 0) + " N</td></tr>" +
+          "<tr><td>Specific load Ft/(b·m)</td><td>" + f(r.q1, 0) + " N/mm²</td><td>" + f(r.q2, 0) + " N/mm²</td></tr>" +
+          "<tr><td>Contact stress σH</td><td>" + cls(r.sH1 <= p.sHmax, f(r.sH1, 0)) + " MPa</td><td>" + cls(r.sH2 <= p.sHmax, f(r.sH2, 0)) + " MPa</td></tr>" +
+          "<tr><td>Ring rim factor YB</td><td></td><td>" + f(r.YB, 2) + "</td></tr>" +
+          "<tr><td>Planet bearing load (approx.)</td><td colspan=\"2\" style=\"text-align:center\">" + f(Fb, 0) + " N</td></tr>" +
+          "<tr><td>Planet speed relative to carrier</td><td colspan=\"2\" style=\"text-align:center\">" + f(nPlanet, 0) + " rpm</td></tr>" +
+          "<tr><td>Sun pitch-line velocity</td><td>" + f(vPitch, 1) + " m/s</td><td></td></tr>" +
+        "</tbody></table></div></div>" +
+      "</div>" +
+      '<div class="subgrid">' +
+        '<div class="schem">' + schematic(r) +
+        '<div class="legend"><span><i style="background:var(--accent)"></i>Sun + planet step 1</span><span><i style="background:var(--accent2)"></i>Planet step 2 + ring</span><span><i style="background:var(--muted)"></i>Carrier</span>' +
+        '<button type="button" id="animBtn" class="mini">' + (anim.paused ? "Play" : "Pause") + '</button></div></div>' +
+        '<div><h3 style="margin-bottom:6px">Checks</h3><ul class="checks">' +
+          checks.map(function (c) { return "<li>" + icon(c[0]) + "<span>" + c[1] + '</span><span class="val">' + c[2] + "</span></li>"; }).join("") +
+        "</ul></div>" +
+      "</div></div>";
+
+    function onX() {
+      var xs = parseFloat(document.getElementById("xsIn").value), xp2 = parseFloat(document.getElementById("xp2In").value);
+      if (!isFinite(xs) || !isFinite(xp2)) return;
+      state.xo = { xs: xs, xp2: xp2 }; renderDetail();
+    }
+    document.getElementById("xsIn").addEventListener("change", onX);
+    document.getElementById("xp2In").addEventListener("change", onX);
+    var ab = document.getElementById("xAuto");
+    if (ab) ab.addEventListener("click", function () { state.xo = null; renderDetail(); });
+    startAnim(r);
+  }
+  function tile(k, v, s) { return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + s + "</div></div>"; }
+
+  // Toothed outline centred on 0,0 with tooth 0 pointing along +x. Works for internal gears with ra < rf.
+  function gearPath(z, ra, rf) {
+    var d = "", p = 2 * Math.PI / z, pts = [[-0.29, rf], [-0.13, ra], [0.13, ra], [0.29, rf]];
+    for (var j = 0; j < z; j++) for (var q = 0; q < 4; q++) {
+      var a = (j + pts[q][0]) * p, rr = pts[q][1];
+      d += (j === 0 && q === 0 ? "M" : "L") + (rr * Math.cos(a)).toFixed(2) + "," + (rr * Math.sin(a)).toFixed(2);
+    }
+    return d + "Z";
+  }
+  function circlePath(rr) { return "M" + (-rr).toFixed(2) + ",0a" + rr.toFixed(2) + "," + rr.toFixed(2) + " 0 1,0 " + (2 * rr).toFixed(2) + ",0a" + rr.toFixed(2) + "," + rr.toFixed(2) + " 0 1,0 " + (-2 * rr).toFixed(2) + ",0Z"; }
+  function viewScale(r) { return (360 / 2 - 16) / Math.max(r.ringOD / 2, r.aw + r.dap1 / 2, r.aw + r.dap2 / 2); }
+
+  function schematic(r) {
+    var S = 360, C = S / 2, R = r.ringOD / 2, k = viewScale(r);
+    var sunRa = r.das / 2 * k, sunRf = r.dfs / 2 * k;
+    var p1Ra = r.dap1 / 2 * k, p1Rf = r.dfp1 / 2 * k;
+    var p2Ra = r.dap2 / 2 * k, p2Rf = r.dfp2 / 2 * k;
+    var rgRa = r.dar / 2 * k, rgRf = r.dfr / 2 * k;
+    var aw = r.aw * k;
+    var out = '<svg viewBox="0 0 ' + S + " " + S + '" role="img" aria-label="Animated end view of the gearbox drawn to scale"><g transform="translate(' + C + "," + C + ')">';
+    out += '<g id="g-ring"><path fill-rule="evenodd" fill="var(--accent2)" fill-opacity="0.16" stroke="var(--accent2)" stroke-width="0.9" stroke-linejoin="round" d="' + circlePath(R * k) + gearPath(r.Zr, rgRa, rgRf) + '"/>' +
+           '<circle cx="' + ((R * k + rgRf) / 2).toFixed(2) + '" cy="0" r="2.2" fill="var(--accent2)"/></g>';
+    var arms = "";
+    for (var j = 0; j < r.N; j++) {
+      var th = -Math.PI / 2 + 2 * Math.PI * j / r.N;
+      arms += (j ? "L" : "M") + (aw * Math.cos(th)).toFixed(2) + "," + (aw * Math.sin(th)).toFixed(2);
+    }
+    out += '<g id="g-carrier"><path d="' + arms + 'Z" fill="var(--muted)" fill-opacity="0.08" stroke="var(--muted)" stroke-width="5" stroke-opacity="0.35" stroke-linejoin="round"/></g>';
+    var p1d = gearPath(r.Zp1, p1Ra, p1Rf), p2d = gearPath(r.Zp2, p2Ra, p2Rf);
+    for (j = 0; j < r.N; j++) {
+      out += '<g class="g-planet"><path d="' + p1d + '" fill="var(--accent)" fill-opacity="0.13" stroke="var(--accent)" stroke-width="0.9" stroke-linejoin="round"/>' +
+             '<path d="' + p2d + '" fill="var(--accent2)" fill-opacity="0.24" stroke="var(--accent2)" stroke-width="0.9" stroke-linejoin="round"/>' +
+             '<circle r="' + Math.max(p2Rf * 0.45, 2).toFixed(2) + '" fill="var(--surface)" stroke="var(--muted)" stroke-width="0.8"/>' +
+             '<circle cx="' + ((p2Rf * 0.45 + p2Rf) / 2).toFixed(2) + '" cy="0" r="1.8" fill="var(--ink)"/></g>';
+    }
+    out += '<g id="g-sun"><path d="' + gearPath(r.Zs, sunRa, sunRf) + '" fill="var(--accent)" fill-opacity="0.32" stroke="var(--accent)" stroke-width="0.9" stroke-linejoin="round"/>' +
+           '<circle r="' + Math.max(sunRf * 0.5, 2).toFixed(2) + '" fill="var(--surface)" stroke="var(--muted)" stroke-width="0.8"/>' +
+           '<circle cx="' + ((sunRf * 0.5 + sunRf) / 2).toFixed(2) + '" cy="0" r="1.8" fill="var(--ink)"/></g>';
+    out += "</g>";
+    out += '<text x="10" y="' + (S - 10) + '" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono, monospace">OD ' + r.ringOD.toFixed(1) + " mm · aw " + r.aw.toFixed(2) + " mm · " + (r.mode === "ringOut" ? "ring output" : "carrier output") + "</text>";
+    return out + "</svg>";
+  }
+
+  // ---------- End-view animation ----------
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var anim = { raf: 0, paused: reduceMotion, t: 0, last: 0, r: null };
+  function startAnim(r) {
+    cancelAnimationFrame(anim.raf);
+    var svg = document.querySelector("#detailPanel svg"); if (!svg) return;
+    var N = r.N, aw = r.aw * viewScale(r);
+    var TAU = 2 * Math.PI, thetas = [], b0 = [];
+    for (var j = 0; j < N; j++) {
+      var th = -Math.PI / 2 + TAU * j / N;
+      thetas.push(th);
+      var u = th * r.Zs / TAU;                              // sun tooth phase facing planet j
+      b0.push(th + Math.PI - (0.5 - u) * TAU / r.Zp1);       // planet step 1 puts a gap there
+    }
+    var v2 = (thetas[0] - b0[0]) * r.Zp2 / TAU;              // planet step 2 phase facing the ring
+    var g0 = thetas[0] - (v2 - 0.5) * TAU / r.Zr;            // ring tooth phase so a ring gap meets a planet tooth
+    anim.r = { r: r, N: N, aw: aw, thetas: thetas, b0: b0, g0: g0,
+      sun: svg.querySelector("#g-sun"), ring: svg.querySelector("#g-ring"), carrier: svg.querySelector("#g-carrier"),
+      planets: svg.querySelectorAll(".g-planet") };
+    var btn = document.getElementById("animBtn");
+    if (btn) btn.onclick = function () { anim.paused = !anim.paused; btn.textContent = anim.paused ? "Play" : "Pause"; anim.last = 0; if (!anim.paused) loop(); };
+    frame();
+    if (!anim.paused) { anim.last = 0; loop(); }
+  }
+  function frame() {
+    var a = anim.r; if (!a) return;
+    var r = a.r, D = 180 / Math.PI;
+    var ws = 2 * Math.PI * 0.08;                             // sun: 0.08 rev/s on screen (slowed right down)
+    var wc = r.mode === "carrierOut" ? ws / r.i : 0;
+    var t = anim.t, rel = (ws - wc) * t, carr = wc * t;
+    a.sun.setAttribute("transform", "rotate(" + ((rel + carr) * D).toFixed(3) + ")");
+    a.carrier.setAttribute("transform", "rotate(" + (carr * D).toFixed(3) + ")");
+    a.ring.setAttribute("transform", "rotate(" + ((a.g0 - rel * r.Zs * r.Zp2 / (r.Zp1 * r.Zr) + carr) * D).toFixed(3) + ")");
+    for (var j = 0; j < a.N; j++) {
+      var th = a.thetas[j] + carr, beta = a.b0[j] - rel * r.Zs / r.Zp1 + carr;
+      a.planets[j].setAttribute("transform", "translate(" + (a.aw * Math.cos(th)).toFixed(2) + "," + (a.aw * Math.sin(th)).toFixed(2) + ") rotate(" + (beta * D).toFixed(3) + ")");
+    }
+  }
+  function loop() {
+    cancelAnimationFrame(anim.raf);
+    anim.raf = requestAnimationFrame(function step(ts) {
+      if (anim.paused || !anim.r || !document.body.contains(anim.r.sun)) return;
+      if (anim.last) anim.t += Math.min(0.1, (ts - anim.last) / 1000);
+      anim.last = ts;
+      frame();
+      anim.raf = requestAnimationFrame(step);
+    });
+  }
+
+  // ---------- CSV ----------
+  document.getElementById("copycsv").addEventListener("click", function () {
+    var head = "output,N,m1,m2,Zs,Zp1,Zp2,Zr,ratio,err_pct,ring_OD_min_mm,aw_mm,sum_x1,sum_x2,x_sun,x_p1,x_p2,x_ring,eps_a1,eps_a2,tip_thick_min_mm,tip_root_clear_min_mm,Ft1_N,Ft2_N,sigmaH1_MPa,sigmaH2_MPa,SH_min,SF_sun,SF_p1,SF_p2,SF_ring,hunting";
+    var lines = state.view.map(function (r) {
+      return [r.mode === "ringOut" ? "ring" : "carrier", r.N, r.m1, r.m2, r.Zs, r.Zp1, r.Zp2, r.Zr, r.i.toFixed(4), r.err.toFixed(3), r.ringOD.toFixed(2), r.aw.toFixed(4), r.x1.toFixed(4), r.x2.toFixed(4),
+        r.xs.toFixed(4), r.xp1.toFixed(4), r.xp2.toFixed(4), r.xr.toFixed(4), r.eps1.toFixed(3), r.eps2.toFixed(3), r.saMin.toFixed(3), r.crMin.toFixed(3),
+        r.Ft1.toFixed(0), r.Ft2.toFixed(0), r.sH1.toFixed(0), r.sH2.toFixed(0), r.SHmin.toFixed(3), r.SF[0].toFixed(3), r.SF[1].toFixed(3), r.SF[2].toFixed(3), r.SF[3].toFixed(3), r.hunt ? 1 : 0].join(",");
+    });
+    var text = head + "\n" + lines.join("\n");
+    var btn = this;
+    function fallback() { document.getElementById("copybox").style.display = "block"; var ta = document.getElementById("csvtext"); ta.value = text; ta.focus(); ta.select(); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { btn.textContent = "Copied " + state.view.length + " rows"; setTimeout(function () { btn.textContent = "Copy as CSV"; }, 2000); }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  // ---------- Parallel-coordinates plot ----------
+  var AXES = [
+    { k: "mode", t: "Output", cat: true, get: function (r) { return r.mode === "ringOut" ? "Ring" : "Carrier"; } },
+    { k: "N", t: "Planets", cat: true, get: function (r) { return r.N; } },
+    { k: "m1", t: "m₁", cat: true, get: function (r) { return r.m1; } },
+    { k: "m2", t: "m₂", cat: true, get: function (r) { return r.m2; } },
+    { k: "Zs", t: "Zs", d: 0, get: function (r) { return r.Zs; } },
+    { k: "Zp1", t: "Zp1", d: 0, get: function (r) { return r.Zp1; } },
+    { k: "Zp2", t: "Zp2", d: 0, get: function (r) { return r.Zp2; } },
+    { k: "Zr", t: "Zr", d: 0, get: function (r) { return r.Zr; } },
+    { k: "i", t: "Ratio", d: 2, get: function (r) { return r.i; } },
+    { k: "ringOD", t: "Ring OD", d: 0, get: function (r) { return r.ringOD; } },
+    { k: "aw", t: "aw mm", d: 1, get: function (r) { return r.aw; } },
+    { k: "x1", t: "Σx₁", d: 2, get: function (r) { return r.x1; } },
+    { k: "x2", t: "Σx₂", d: 2, get: function (r) { return r.x2; } },
+    { k: "epsMin", t: "εα min", d: 2, get: function (r) { return r.epsMin; } },
+    { k: "sHmax", t: "σH max", d: 0, get: function (r) { return r.sHmax; } },
+    { k: "SHmin", t: "SH min", d: 2, get: function (r) { return r.SHmin; } },
+    { k: "SFmin", t: "SF min", d: 2, get: function (r) { return r.SFmin; } }
+  ];
+  // inv: true when a high value is good (drawn in the "best" colour)
+  var COLOR_METRIC = {
+    absErr: { f: function (r) { return Math.abs(r.err); }, dec: 2, unit: "%" },
+    ringOD: { f: function (r) { return r.ringOD; }, dec: 0, unit: "" },
+    SFmin: { f: function (r) { return r.SFmin; }, dec: 2, unit: "", inv: true },
+    SHmin: { f: function (r) { return r.SHmin; }, dec: 2, unit: "", inv: true },
+    sHmax: { f: function (r) { return r.sHmax; }, dec: 0, unit: "" },
+    epsMin: { f: function (r) { return r.epsMin; }, dec: 2, unit: "", inv: true },
+    q: { f: function (r) { return Math.max(r.q1, r.q2); }, dec: 0, unit: "" },
+    xsum: { f: function (r) { return Math.abs(r.x1) + Math.abs(r.x2); }, dec: 2, unit: "" }
+  };
+  var PAD = { l: 46, r: 56, t: 52, b: 34 }, PH = 470;
+  var geom = null, drag = null, rafPending = false;
+
+  function prepPlot() {
+    AXES.forEach(function (a) {
+      if (a.cat) {
+        var vals = [];
+        state.res.forEach(function (r) { var v = a.get(r); if (vals.indexOf(v) < 0) vals.push(v); });
+        vals.sort(function (x, y) { return typeof x === "number" ? x - y : String(x).localeCompare(String(y)); });
+        a.vals = vals;
+      } else {
+        var lo = Infinity, hi = -Infinity;
+        state.res.forEach(function (r) { var v = a.get(r); if (v < lo) lo = v; if (v > hi) hi = v; });
+        if (!isFinite(lo)) { lo = 0; hi = 1; }
+        if (hi - lo < 1e-9) { var pad = Math.max(Math.abs(lo) * 0.02, 0.5); lo -= pad; hi += pad; }
+        a.lo = lo; a.hi = hi;
+      }
+    });
+    state.res.forEach(function (r) {
+      r._n = AXES.map(function (a) {
+        var v = a.get(r);
+        if (a.cat) return a.vals.length < 2 ? 0.5 : a.vals.indexOf(v) / (a.vals.length - 1);
+        return (v - a.lo) / (a.hi - a.lo);
+      });
+    });
+  }
+
+  function passes(r) {
+    for (var k in state.brush) {
+      var ai = +k, b = state.brush[k], v = r._n[ai];
+      if (v < b[0] - 1e-9 || v > b[1] + 1e-9) return false;
+    }
+    return true;
+  }
+  function brushActive() { return Object.keys(state.brush).length > 0; }
+  function updateView() {
+    state.view = brushActive() ? state.res.filter(passes) : state.res.slice();
+    document.getElementById("clearBrush").hidden = !brushActive();
+  }
+
+  function plotVisible() { return !document.getElementById("view-plot").hidden; }
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function rgb(c) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(c);
+    if (m) { var v = parseInt(m[1], 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+    m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c);
+    return m ? [+m[1], +m[2], +m[3]] : [128, 128, 128];
+  }
+
+  function drawPlot() {
+    var cv = document.getElementById("pc"), wrap = document.getElementById("plotwrap");
+    var W = Math.max(wrap.clientWidth - 16, 1100), H = PH, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var n = AXES.length, plotH = H - PAD.t - PAD.b;
+    var xs = AXES.map(function (_, i) { return PAD.l + i * (W - PAD.l - PAD.r) / (n - 1); });
+    function Y(t) { return PAD.t + (1 - t) * plotH; }
+    geom = { xs: xs, Y: Y, plotH: plotH, W: W, H: H };
+
+    var cSurf = cssVar("--surface"), cInk = cssVar("--ink"), cMuted = cssVar("--muted"), cLine = cssVar("--line");
+    var cA = rgb(cssVar("--accent")), cB = rgb(cssVar("--accent2"));
+    var font = '"IBM Plex Sans", system-ui, sans-serif', mono = '"IBM Plex Mono", ui-monospace, monospace';
+
+    if (!state.res.length) {
+      ctx.fillStyle = cMuted; ctx.font = "14px " + font; ctx.textAlign = "center";
+      ctx.fillText("No candidates to plot. Loosen a limit and search again.", W / 2, H / 2);
+      return;
+    }
+
+    // colour metric range over all results; t = 0 is drawn in the "best" colour
+    var cm = COLOR_METRIC[document.getElementById("colorBy").value], metric = cm.f;
+    var mlo = Infinity, mhi = -Infinity;
+    state.res.forEach(function (r) { var v = metric(r); if (v < mlo) mlo = v; if (v > mhi) mhi = v; });
+    if (mhi - mlo < 1e-12) mhi = mlo + 1;
+    document.getElementById("gradLo").textContent = (cm.inv ? mhi : mlo).toFixed(cm.dec) + cm.unit;
+    document.getElementById("gradHi").textContent = (cm.inv ? mlo : mhi).toFixed(cm.dec) + cm.unit;
+    function tOf(r) { var t = (metric(r) - mlo) / (mhi - mlo); return cm.inv ? 1 - t : t; }
+
+    function path(r) {
+      ctx.moveTo(xs[0], Y(r._n[0]));
+      for (var i = 1; i < n; i++) ctx.lineTo(xs[i], Y(r._n[i]));
+    }
+
+    var inSet = [], outSet = [];
+    var live = drag ? liveBrush() : state.brush;
+    state.res.forEach(function (r) {
+      var ok = true;
+      for (var k in live) { var b = live[k], v = r._n[+k]; if (v < b[0] - 1e-9 || v > b[1] + 1e-9) { ok = false; break; } }
+      (ok ? inSet : outSet).push(r);
+    });
+
+    if (outSet.length) {
+      ctx.strokeStyle = cLine; ctx.globalAlpha = 0.5; ctx.lineWidth = 1;
+      ctx.beginPath(); outSet.forEach(path); ctx.stroke();
+    }
+    var BINS = 16, bins = [];
+    for (var b = 0; b < BINS; b++) bins.push([]);
+    inSet.forEach(function (r) { bins[Math.min(BINS - 1, Math.max(0, Math.floor(tOf(r) * BINS)))].push(r); });
+    var alpha = Math.max(0.06, Math.min(0.7, 0.7 * Math.sqrt(150 / Math.max(inSet.length, 1))));
+    ctx.globalAlpha = alpha; ctx.lineWidth = inSet.length < 200 ? 1.4 : 1;
+    for (b = BINS - 1; b >= 0; b--) {
+      if (!bins[b].length) continue;
+      var t = (b + 0.5) / BINS;
+      ctx.strokeStyle = "rgb(" + Math.round(cA[0] + (cB[0] - cA[0]) * t) + "," + Math.round(cA[1] + (cB[1] - cA[1]) * t) + "," + Math.round(cA[2] + (cB[2] - cA[2]) * t) + ")";
+      ctx.beginPath(); bins[b].forEach(path); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.lineWidth = 1;
+    AXES.forEach(function (a, i) {
+      var x = xs[i];
+      ctx.strokeStyle = cMuted; ctx.beginPath(); ctx.moveTo(x + 0.5, PAD.t); ctx.lineTo(x + 0.5, PAD.t + plotH); ctx.stroke();
+      ctx.fillStyle = cInk; ctx.font = "600 12.5px " + font; ctx.textAlign = "center";
+      ctx.fillText(a.t, x, 18);
+      ctx.font = "11px " + mono; ctx.fillStyle = cMuted;
+      if (a.cat) {
+        ctx.textAlign = "left";
+        a.vals.forEach(function (v, j) {
+          var yy = Y(a.vals.length < 2 ? 0.5 : j / (a.vals.length - 1));
+          var lbl = String(v), tw = ctx.measureText(lbl).width;
+          ctx.fillStyle = cSurf; ctx.fillRect(x + 4, yy - 7, tw + 4, 14);
+          ctx.fillStyle = cMuted; ctx.fillRect(x - 3, yy - 0.5, 6, 1);
+          ctx.fillText(lbl, x + 6, yy + 4);
+        });
+      } else {
+        ctx.fillText(a.hi.toFixed(a.d), x, PAD.t - 8);
+        ctx.fillText(a.lo.toFixed(a.d), x, PAD.t + plotH + 16);
+      }
+      var br = live[i];
+      if (br) {
+        var y0 = Y(br[1]), y1 = Y(br[0]);
+        ctx.fillStyle = cInk; ctx.globalAlpha = 0.12; ctx.fillRect(x - 9, y0, 18, y1 - y0); ctx.globalAlpha = 1;
+        ctx.strokeStyle = cInk; ctx.strokeRect(x - 9 + 0.5, y0 + 0.5, 17, Math.max(y1 - y0 - 1, 1));
+        if (!a.cat) {
+          ctx.fillStyle = cInk; ctx.textAlign = "right"; ctx.font = "10.5px " + mono;
+          var vHi = a.lo + br[1] * (a.hi - a.lo), vLo = a.lo + br[0] * (a.hi - a.lo);
+          ctx.fillText(vHi.toFixed(a.d), x - 12, y0 + 9);
+          ctx.fillText(vLo.toFixed(a.d), x - 12, y1 - 2);
+        }
+      }
+    });
+
+    var s = state.selected;
+    if (s && s._n) {
+      ctx.strokeStyle = cInk; ctx.lineWidth = 2.5; ctx.globalAlpha = 1;
+      ctx.beginPath(); path(s); ctx.stroke();
+      ctx.fillStyle = cInk;
+      for (var i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(xs[i], Y(s._n[i]), 3.2, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+
+  function liveBrush() {
+    var out = {}; for (var k in state.brush) out[k] = state.brush[k];
+    if (drag && Math.abs(drag.y1 - drag.y0) >= 3) out[drag.ai] = toBrush(drag.y0, drag.y1);
+    else if (drag) delete out[drag.ai];
+    return out;
+  }
+  function toBrush(ya, yb) {
+    var t = function (y) { return Math.max(0, Math.min(1, 1 - (y - PAD.t) / geom.plotH)); };
+    var a = t(ya), b = t(yb);
+    return [Math.min(a, b), Math.max(a, b)];
+  }
+  function pos(e) { var r = e.currentTarget.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function axisAt(x, y) {
+    if (!geom || y < PAD.t - 10 || y > PAD.t + geom.plotH + 10) return -1;
+    for (var i = 0; i < geom.xs.length; i++) if (Math.abs(x - geom.xs[i]) <= 12) return i;
+    return -1;
+  }
+  function schedule() { if (rafPending) return; rafPending = true; requestAnimationFrame(function () { rafPending = false; drawPlot(); }); }
+
+  var cv = document.getElementById("pc");
+  cv.addEventListener("pointerdown", function (e) {
+    var p = pos(e), ai = axisAt(p.x, p.y);
+    if (ai >= 0) { drag = { ai: ai, y0: p.y, y1: p.y }; cv.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+    pick(p.x, p.y);
+  });
+  cv.addEventListener("pointermove", function (e) {
+    var p = pos(e);
+    if (drag) { drag.y1 = Math.max(PAD.t, Math.min(PAD.t + geom.plotH, p.y)); schedule(); return; }
+    cv.style.cursor = axisAt(p.x, p.y) >= 0 ? "ns-resize" : "crosshair";
+  });
+  function endDrag() {
+    if (!drag) return;
+    state.brush = liveBrush(); drag = null;
+    updateView(); renderTable(); drawPlot();
+  }
+  cv.addEventListener("pointerup", endDrag);
+  cv.addEventListener("pointercancel", endDrag);
+
+  function pick(x, y) {
+    if (!geom) return;
+    var xs = geom.xs, s = -1;
+    for (var i = 0; i < xs.length - 1; i++) if (x >= xs[i] && x <= xs[i + 1]) { s = i; break; }
+    if (s < 0) return;
+    var t = (x - xs[s]) / (xs[s + 1] - xs[s]), best = null, bd = 7;
+    state.view.forEach(function (r) {
+      var yy = geom.Y(r._n[s]) * (1 - t) + geom.Y(r._n[s + 1]) * t, d = Math.abs(yy - y);
+      if (d < bd) { bd = d; best = r; }
+    });
+    if (best) select(best);
+  }
+
+  document.getElementById("clearBrush").addEventListener("click", function () {
+    state.brush = {}; updateView(); renderTable(); if (plotVisible()) drawPlot();
+  });
+  document.getElementById("colorBy").addEventListener("change", function () { if (plotVisible()) drawPlot(); });
+
+  function showTab(which) {
+    var plot = which === "plot";
+    document.getElementById("view-plot").hidden = !plot;
+    document.getElementById("view-table").hidden = plot;
+    document.getElementById("tab-plot").setAttribute("aria-selected", String(plot));
+    document.getElementById("tab-table").setAttribute("aria-selected", String(!plot));
+    try { localStorage.setItem("stepped-planetary-tab", which); } catch (e) {}
+    if (plot) drawPlot();
+  }
+  document.getElementById("tab-table").addEventListener("click", function () { showTab("table"); });
+  document.getElementById("tab-plot").addEventListener("click", function () { showTab("plot"); });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (plotVisible()) schedule(); }).observe(document.getElementById("plotwrap"));
+  if (window.matchMedia) { try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (plotVisible()) drawPlot(); }); } catch (e) {} }
+
+  // ---------- Run ----------
+  function run() {
+    var p = readParams();
+    var errs = validate(p);
+    if (errs.length) { renderSummary(null, 0, errs.join(" ")); return; }
+    var est = estimate(p);
+    if (est > 1.2e8) { renderSummary(null, 0, "That search covers about " + big(est) + " combinations, which would freeze the page. Narrow a tooth range or use fewer modules or planet counts."); return; }
+    saveInputs();
+    var btn = document.getElementById("run");
+    btn.textContent = "Searching…"; btn.disabled = true;
+    setTimeout(function () {
+      var t0 = performance.now();
+      var out = search(p);
+      var ms = performance.now() - t0;
+      state.p = p; state.G = geomConst(p); state.res = out.res; state.brush = {}; state.xo = null;
+      sortRes();
+      prepPlot();
+      updateView();
+      state.selected = state.res[0] || null;
+      renderSummary(out, ms, null, inputWarnings(p));
+      renderTable(); renderDetail();
+      if (plotVisible()) drawPlot();
+      btn.textContent = "Find combinations"; btn.disabled = false;
+    }, 20);
+  }
+
+  buildForm();
+  loadInputs();
+  try { if (localStorage.getItem("stepped-planetary-tab") === "plot") { document.getElementById("view-plot").hidden = false; document.getElementById("view-table").hidden = true; document.getElementById("tab-plot").setAttribute("aria-selected", "true"); document.getElementById("tab-table").setAttribute("aria-selected", "false"); } } catch (e) {}
+  document.getElementById("run").addEventListener("click", run);
+  form.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); run(); } });
+  document.getElementById("reset").addEventListener("click", function () {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    buildForm(); run();
+  });
+  run();
+})();
+</script>
+</body>
+</html>
