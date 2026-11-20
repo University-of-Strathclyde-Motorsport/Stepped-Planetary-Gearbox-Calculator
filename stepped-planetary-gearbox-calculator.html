@@ -293,6 +293,9 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     ]},
     { group: "Packaging", items: [
       { id: "maxOD", label: "Max ring OD", def: 140, step: 1, unit: "mm", tip: "<b>Largest outer diameter the ring gear may have.</b> It's limited by the inside of the rim, the brake and the hub bearing. Your rim's 144 mm bolt circle sits outside this, so the ring needs to be clearly smaller to leave room for a flange and bolts." },
+      { id: "boltPCD", label: "Rim bolt PCD", def: 144, step: 1, unit: "mm", tip: "<b>Pitch circle diameter of the wheel rim's mounting bolts.</b> With ring output, the end view draws the bolt holes on this circle and dimensions the radial gap between the widest part of the gearbox and the holes. A negative gap means something in the gearbox reaches past the inner edge of the holes in the end view; that's only a clash if it's in the same axial plane as the rim mounting." },
+      { id: "boltD", label: "Rim bolt hole Ø", def: 10, step: 0.5, unit: "mm", tip: "<b>Diameter of the rim's bolt holes.</b> The gap is measured to the inner edge of the holes (PCD/2 − hole Ø/2)." },
+      { id: "boltN", label: "Rim bolt count", def: 4, step: 1, tip: "<b>Number of rim bolts</b>, equally spaced on the PCD." },
       { id: "rimK", label: "Ring rim thickness", def: 3, step: 0.25, unit: "× m₂", tip: "<b>Material between the tooth roots and the ring's outer diameter</b>, as a multiple of the module. A thin rim flexes and cracks at the tooth root; the strength estimate raises the ring's bending stress below 3.5 × m (ISO rim factor YB). The checklist's minimum is 1 × tooth height (2.25 × m). Use more where bolt holes or a spline cut into the rim." },
       { id: "clear", label: "Planet tip clearance", def: 1.0, step: 0.25, unit: "mm", tip: "<b>Minimum gap between the tips of neighbouring planets.</b> Too many planets or too-large planets will collide. About 1 mm or 0.5 × module is a sensible minimum." },
       { id: "minSunRoot", label: "Min sun root Ø", def: 12, step: 0.5, unit: "mm", tip: "<b>Smallest allowed sun-gear root diameter.</b> The sun sits on, or is machined into, the motor shaft, so its root diameter must leave room for the spline or bore plus a solid rim underneath the teeth." },
@@ -439,7 +442,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       reqAssembly: chk("reqAssembly"), reqHunt: chk("reqHunt"), reqStrength: chk("reqStrength"),
       KA: num("KA"), Kg: num("Kg"), Kv: num("Kv"), KHb: num("KHb"), SHmin: num("SHmin"), SFmin: num("SFmin"), sHmax: num("sHmax"), ZNT: num("ZNT"), YNT: num("YNT"),
       matS: val("matS"), matP1: val("matP1"), matP2: val("matP2"), matR: val("matR"), cHlim: num("cHlim"), cFlim: num("cFlim"),
-      T: num("T"), n: num("n"), rw: num("rw"), eta: num("eta"), Fz: num("Fz"), mu: num("mu")
+      T: num("T"), n: num("n"), rw: num("rw"), eta: num("eta"), Fz: num("Fz"), mu: num("mu"),
+      boltPCD: num("boltPCD"), boltD: num("boltD"), boltN: Math.max(0, Math.round(num("boltN")) || 0)
     };
   }
 
@@ -892,6 +896,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       [isStdModule(r.m1) && isStdModule(r.m2) ? true : "warn", "ISO standard modules", r.m1 + " / " + r.m2 + " mm"],
       [gripPct >= 95 ? true : "warn", "Wheel torque vs grip limit", f(gripPct, 0) + " %"]
     ];
+    var bi = boltInfo(r);
+    if (bi.show) checks.push([bi.gap >= 0 ? true : "warn", "Gearbox inside rim bolt holes (end view)", sgn(bi.gap, 1) + " mm"]);
     function icon(ok) { return ok === true ? '<span class="ok">✓</span>' : ok === "warn" ? '<span class="warn">!</span>' : '<span class="bad">✕</span>'; }
     var xe = state.xo;
 
@@ -905,6 +911,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
           tile("Top speed", f(vmax, 1) + " km/h", f(nOut, 0) + " rpm at the wheel") +
           tile("Output direction", r.mode === "ringOut" ? "Reversed" : "Same", r.mode === "ringOut" ? "invert the motor in software" : "as the motor") +
           tile("Min ring OD", f(r.ringOD, 1) + " mm", "before bolt holes or spline") +
+          tile("Widest Ø", f(2 * bi.w[1], 1) + " mm", bi.w[0] + (bi.show ? " · " + sgn(bi.gap, 1) + " mm to bolt holes" : "")) +
           tile("Lowest safety factors", "SF " + f(r.SFmin, 2) + " · SH " + f(r.SHmin, 2), "bending · contact, rough ISO 6336") +
         "</div>" +
         '<div><h3 style="margin-bottom:6px">Profile shift per gear</h3><div class="xedit" data-tip="' + esc("<b>How each stage's total shift is shared.</b> The calculator suggests a split: stage 1 by the DIN 3992 guideline (balances sliding, gives the sun more), stage 2 balanced between planet and ring, and every small gear at least its undercut limit. If that split fails a check the split affects (tip thickness, clearance, contact ratio, strength), the calculator tries other splits inside the limits and keeps the closest one that passes. Change x_sun or x_P2 to try your own split; the partner gear follows so the centre distance stays the same. Every check, diameter and stress below updates. The table keeps the suggested split.") + '">' +
@@ -969,18 +976,40 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     return d + "Z";
   }
   function circlePath(rr) { return "M" + (-rr).toFixed(2) + ",0a" + rr.toFixed(2) + "," + rr.toFixed(2) + " 0 1,0 " + (2 * rr).toFixed(2) + ",0a" + rr.toFixed(2) + "," + rr.toFixed(2) + " 0 1,0 " + (-2 * rr).toFixed(2) + ",0Z"; }
-  function viewScale(r) { return (360 / 2 - 16) / Math.max(r.ringOD / 2, r.aw + r.dap1 / 2, r.aw + r.dap2 / 2); }
+  // Widest radius of the gearbox in the end view and which part sets it
+  function widest(r) {
+    var parts = [["ring", r.ringOD / 2], ["planet step 1", r.aw + r.dap1 / 2], ["planet step 2", r.aw + r.dap2 / 2]];
+    return parts.reduce(function (a, b) { return b[1] > a[1] ? b : a; });
+  }
+  // Rim bolt holes are drawn for ring output; gap = inner edge of holes − widest radius
+  function boltInfo(r) {
+    var p = state.p, show = r.mode === "ringOut" && p.boltN > 0 && p.boltPCD > 0;
+    var w = widest(r), inner = p.boltPCD / 2 - p.boltD / 2;
+    return { show: show, R: p.boltPCD / 2, hole: p.boltD / 2, inner: inner, gap: inner - w[1], w: w };
+  }
+  function viewScale(r) {
+    var b = boltInfo(r), ext = Math.max(b.w[1], b.show ? b.R + b.hole : 0);
+    return (360 / 2 - 16) / ext;
+  }
 
   function schematic(r) {
-    var S = 360, C = S / 2, R = r.ringOD / 2, k = viewScale(r);
+    var S = 360, C = S / 2, R = r.ringOD / 2, k = viewScale(r), bi = boltInfo(r);
     var sunRa = r.das / 2 * k, sunRf = r.dfs / 2 * k;
     var p1Ra = r.dap1 / 2 * k, p1Rf = r.dfp1 / 2 * k;
     var p2Ra = r.dap2 / 2 * k, p2Rf = r.dfp2 / 2 * k;
     var rgRa = r.dar / 2 * k, rgRf = r.dfr / 2 * k;
     var aw = r.aw * k;
-    var out = '<svg viewBox="0 0 ' + S + " " + S + '" role="img" aria-label="Animated end view of the gearbox drawn to scale"><g transform="translate(' + C + "," + C + ')">';
+    var H = S + 44, mono = 'font-family="IBM Plex Mono, monospace"';
+    var out = '<svg viewBox="0 0 ' + S + " " + H + '" role="img" aria-label="Animated end view of the gearbox drawn to scale, with the widest diameter' + (bi.show ? " and the rim bolt holes" : "") + '"><g transform="translate(' + C + "," + C + ')">';
+    var holes = "";
+    if (bi.show) {
+      for (var h = 0; h < state.p.boltN; h++) {
+        var ha = Math.PI / 4 + 2 * Math.PI * h / state.p.boltN;
+        holes += '<circle cx="' + (bi.R * k * Math.cos(ha)).toFixed(2) + '" cy="' + (bi.R * k * Math.sin(ha)).toFixed(2) + '" r="' + (bi.hole * k).toFixed(2) + '" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.1"/>';
+      }
+    }
     out += '<g id="g-ring"><path fill-rule="evenodd" fill="var(--accent2)" fill-opacity="0.16" stroke="var(--accent2)" stroke-width="0.9" stroke-linejoin="round" d="' + circlePath(R * k) + gearPath(r.Zr, rgRa, rgRf) + '"/>' +
-           '<circle cx="' + ((R * k + rgRf) / 2).toFixed(2) + '" cy="0" r="2.2" fill="var(--accent2)"/></g>';
+           '<circle cx="' + ((R * k + rgRf) / 2).toFixed(2) + '" cy="0" r="2.2" fill="var(--accent2)"/>' + holes + '</g>';
     var arms = "";
     for (var j = 0; j < r.N; j++) {
       var th = -Math.PI / 2 + 2 * Math.PI * j / r.N;
@@ -997,8 +1026,31 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     out += '<g id="g-sun"><path d="' + gearPath(r.Zs, sunRa, sunRf) + '" fill="var(--accent)" fill-opacity="0.32" stroke="var(--accent)" stroke-width="0.9" stroke-linejoin="round"/>' +
            '<circle r="' + Math.max(sunRf * 0.5, 2).toFixed(2) + '" fill="var(--surface)" stroke="var(--muted)" stroke-width="0.8"/>' +
            '<circle cx="' + ((sunRf * 0.5 + sunRf) / 2).toFixed(2) + '" cy="0" r="1.8" fill="var(--ink)"/></g>';
+    // static overlays: widest diameter, bolt circle, radial gap to the holes
+    var wk = bi.w[1] * k, extk = S / 2 - 16;
+    out += '<circle r="' + wk.toFixed(2) + '" fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="5 3"/>';
+    if (bi.show) {
+      var gapCol = bi.gap >= 0 ? "var(--good)" : "var(--bad)", ga = -Math.PI / 4, ik = bi.inner * k;
+      out += '<circle r="' + (bi.R * k).toFixed(2) + '" fill="none" stroke="var(--muted)" stroke-width="0.8" stroke-dasharray="2 3"/>';
+      var gx1 = wk * Math.cos(ga), gy1 = wk * Math.sin(ga), gx2 = ik * Math.cos(ga), gy2 = ik * Math.sin(ga);
+      var tx = Math.cos(ga + Math.PI / 2) * 4, ty = Math.sin(ga + Math.PI / 2) * 4;
+      out += '<g stroke="' + gapCol + '" stroke-width="1.6"><line x1="' + gx1.toFixed(2) + '" y1="' + gy1.toFixed(2) + '" x2="' + gx2.toFixed(2) + '" y2="' + gy2.toFixed(2) + '"/>' +
+        '<line x1="' + (gx1 - tx).toFixed(2) + '" y1="' + (gy1 - ty).toFixed(2) + '" x2="' + (gx1 + tx).toFixed(2) + '" y2="' + (gy1 + ty).toFixed(2) + '"/>' +
+        '<line x1="' + (gx2 - tx).toFixed(2) + '" y1="' + (gy2 - ty).toFixed(2) + '" x2="' + (gx2 + tx).toFixed(2) + '" y2="' + (gy2 + ty).toFixed(2) + '"/></g>';
+      var lx = C - 40, ly = -C + 34;
+      out += '<line x1="' + ((gx1 + gx2) / 2).toFixed(2) + '" y1="' + ((gy1 + gy2) / 2).toFixed(2) + '" x2="' + lx.toFixed(2) + '" y2="' + ly.toFixed(2) + '" stroke="' + gapCol + '" stroke-width="0.8"/>';
+      out += '<text x="' + (C - 8) + '" y="' + (-C + 14) + '" text-anchor="end" font-size="11" fill="' + gapCol + '" ' + mono + '>Gap to bolt holes</text>' +
+             '<text x="' + (C - 8) + '" y="' + (-C + 28) + '" text-anchor="end" font-size="12" font-weight="600" fill="' + gapCol + '" ' + mono + '>' + sgn(bi.gap, 1) + ' mm' + (bi.gap < 0 ? " overlap" : "") + '</text>' +
+             '<text x="' + (-C + 8) + '" y="' + (-C + 14) + '" font-size="11" fill="var(--muted)" ' + mono + '>Rim: ' + state.p.boltN + ' × Ø' + state.p.boltD + ' on PCD ' + state.p.boltPCD + '</text>';
+    }
+    // diameter dimension under the drawing
+    var dy = extk + 12, ah = 5;
+    out += '<g stroke="var(--ink)" stroke-width="0.8" fill="none"><line x1="' + (-wk).toFixed(2) + '" y1="2" x2="' + (-wk).toFixed(2) + '" y2="' + (dy + 4) + '"/><line x1="' + wk.toFixed(2) + '" y1="2" x2="' + wk.toFixed(2) + '" y2="' + (dy + 4) + '"/>' +
+           '<line x1="' + (-wk).toFixed(2) + '" y1="' + dy + '" x2="' + wk.toFixed(2) + '" y2="' + dy + '"/></g>' +
+           '<path fill="var(--ink)" d="M' + (-wk).toFixed(2) + ',' + dy + 'l' + ah + ',-2.5v5zM' + wk.toFixed(2) + ',' + dy + 'l' + (-ah) + ',-2.5v5z"/>' +
+           '<text x="0" y="' + (dy + 15) + '" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)" ' + mono + '>Widest Ø ' + (2 * bi.w[1]).toFixed(1) + ' mm (' + bi.w[0] + ')</text>';
     out += "</g>";
-    out += '<text x="10" y="' + (S - 10) + '" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono, monospace">OD ' + r.ringOD.toFixed(1) + " mm · aw " + r.aw.toFixed(2) + " mm · " + (r.mode === "ringOut" ? "ring output" : "carrier output") + "</text>";
+    out += '<text x="10" y="' + (H - 6) + '" font-size="11" fill="var(--muted)" ' + mono + '>Ring OD ' + r.ringOD.toFixed(1) + " mm · aw " + r.aw.toFixed(2) + " mm · " + (r.mode === "ringOut" ? "ring output" : "carrier output") + "</text>";
     return out + "</svg>";
   }
 
