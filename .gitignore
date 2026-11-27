@@ -1,14 +1,5 @@
-# Inventor CAD (rear wheel assembly pack-and-go) - kept out of git
-*.ipt
-*.iam
-*.ipj
-*.ipj.old
 Design Data/
 OldVersions/
 Templates/
 stls/
-packngo.log
-kevlar.png
-motoring.png
-motoring_text.png
-USM27 Rear Suspension Points.xlsx
+CAD/

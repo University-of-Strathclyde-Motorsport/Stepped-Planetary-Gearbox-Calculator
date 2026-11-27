@@ -41,13 +41,16 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* The page is drawn at 80 % so it looks right at 100 % browser zoom. Change --page-zoom to rescale everything. */
+:root { --page-zoom: 0.8; }
+body { zoom: var(--page-zoom); }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45; }
 h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 600; }
 h1 { font-size: 20px; letter-spacing: -0.01em; }
 h2 { font-size: 15px; }
 h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
 .mono, td, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-header.top { padding: 18px 24px 14px; border-bottom: 1px solid var(--line); background: var(--surface); display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; }
+header.top { padding: 10px 24px; border-bottom: 1px solid var(--line); background: var(--surface); display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; }
 header.top p { margin: 0; color: var(--muted); max-width: 70ch; }
 .app { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 0; min-height: calc(100% - 70px); }
 aside { border-right: 1px solid var(--line); background: var(--surface); padding: 16px 18px 28px; display: flex; flex-direction: column; gap: 18px; }
@@ -117,6 +120,32 @@ tbody tr.selected { background: var(--sel); }
 .tile { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--bg); }
 .tile .k { font-size: 11.5px; color: var(--muted); }
 .tile .v { font-family: var(--font-mono); font-size: 17px; font-weight: 500; }
+.tile .v .unitlbl { font-family: var(--font-body); font-size: 12px; font-weight: 400; color: var(--muted); }
+table.kv tr.stagesum td { background: var(--bg); font-weight: 600; border-bottom: 2px solid var(--muted); }
+table.kv tr.stagehead td { padding-top: 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-family: var(--font-body); border-bottom: 1px solid var(--line); text-align: left; }
+table.kv tr.grand td { font-weight: 600; border-top: 2px solid var(--ink); }
+fieldset legend button.gtoggle { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
+fieldset legend button.gtoggle:hover { color: var(--ink); }
+fieldset legend button.gtoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+fieldset legend button.gtoggle .chev { display: inline-block; width: 10px; transition: transform .15s; }
+fieldset.collapsed legend button.gtoggle .chev { transform: rotate(-90deg); }
+fieldset.collapsed .gbody { display: none; }
+.gbody { display: flex; flex-direction: column; gap: 8px; }
+.topright { margin-left: auto; display: flex; align-items: center; gap: 12px; position: relative; }
+.topright img.logo { width: 48px; height: 48px; border-radius: 6px; display: block; }
+#favBtn { font-size: 20px; line-height: 1; padding: 6px 10px; color: var(--warn); }
+#favMenu { position: absolute; right: 60px; top: calc(100% + 6px); z-index: 40; min-width: 330px; max-width: 92vw; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.2); padding: 8px; }
+button.rowfav { border: 0; background: transparent; padding: 0 4px; font-size: 16px; line-height: 1; color: var(--muted); cursor: pointer; }
+button.rowfav:hover { color: var(--warn); }
+button.rowfav.on { color: var(--warn); }
+#favMenu ul { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
+#favMenu li { display: flex; align-items: center; gap: 6px; border-radius: 5px; }
+#favMenu li button.favitem { flex: 1; text-align: left; border: 0; background: transparent; padding: 7px 8px; font-size: 13px; }
+#favMenu li button.favitem:hover, #favMenu li.cur button.favitem { background: var(--sel); }
+#favMenu li button.favdel { border: 0; background: transparent; color: var(--muted); padding: 4px 8px; font-size: 15px; }
+#favMenu li button.favdel:hover { color: var(--bad); }
+#favMenu .favempty { color: var(--muted); font-size: 13px; padding: 8px; }
+#favMenu .favnote { color: var(--muted); font-size: 11.5px; padding: 6px 8px 2px; border-top: 1px solid var(--line); margin-top: 6px; }
 .tile .s { font-size: 11.5px; color: var(--muted); }
 .subgrid { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .kv td, .kv th { text-align: right; }
@@ -143,8 +172,9 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
 .chip.warnchip { border-color: var(--warn); color: var(--warn); }
 #copybox { display: none; padding: 12px 16px; }
 #copybox textarea { width: 100%; height: 140px; font-family: var(--font-mono); font-size: 11px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; }
-@media (max-width: 1100px) { .detail { grid-template-columns: 1fr; } }
-@media (max-width: 820px) {
+/* breakpoints are in screen pixels: 880 / 656 = 1100 / 820 layout pixels at the 0.8 page zoom */
+@media (max-width: 880px) { .detail { grid-template-columns: 1fr; } }
+@media (max-width: 656px) {
   .app { grid-template-columns: 1fr; }
   aside { border-right: 0; border-bottom: 1px solid var(--line); }
   main { padding: 16px; }
@@ -156,6 +186,11 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
 <body>
 <header class="top">
   <h1>Stepped planetary gearbox calculator</h1>
+  <div class="topright">
+    <button id="favBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Favourites">☆</button>
+    <div id="favMenu" role="menu" hidden></div>
+    <img class="logo" alt="USM Formula Student" width="48" height="48" src="data:image/png;base64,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">
+  </div>
 </header>
 
 <div class="app">
@@ -304,12 +339,6 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       { id: "boltPCD", label: "Rim bolt PCD", def: 144, step: 1, unit: "mm", tip: "<b>Pitch circle diameter of the wheel rim's mounting bolts.</b> With ring output, the end view draws the bolt holes on this circle and dimensions the radial gap between the widest part of the gearbox and the holes. A negative gap means something in the gearbox reaches past the inner edge of the holes in the end view; that's only a clash if it's in the same axial plane as the rim mounting." },
       { id: "boltD", label: "Rim bolt hole Ø", def: 10, step: 0.5, unit: "mm", tip: "<b>Diameter of the rim's bolt holes.</b> The gap is measured to the inner edge of the holes (PCD/2 − hole Ø/2)." },
       { id: "boltN", label: "Rim bolt count", def: 4, step: 1, tip: "<b>Number of rim bolts</b>, equally spaced on the PCD." },
-      { id: "rimNeckD", label: "Rim inner Ø at face", def: 196.3, step: 0.1, unit: "mm", tip: "<b>Inner diameter of the rim right behind the mounting face</b> (196.3 mm in your CAD section). Parts in this axial zone must fit inside it. Used by the side view." },
-      { id: "neckLen", label: "Length of that Ø", def: 12, step: 0.5, unit: "mm", tip: "<b>How far the narrow part of the rim (the Ø at the face) extends inboard of the mounting face</b> before the rim steps out to its larger inner diameter. <b>Estimated from the screenshot (~12 mm); please measure in CAD.</b> A part that starts inside this zone has to fit the narrow diameter." },
-      { id: "rimInD", label: "Rim inner Ø further in", def: 241.3, step: 0.1, unit: "mm", tip: "<b>Inner diameter of the rim barrel further inboard</b> (241.3 mm in your CAD section). Planet step 1 can grow into this space, behind the mounting face." },
-      { id: "rimDepth", label: "Rim depth behind face", def: 105, step: 1, unit: "mm", tip: "<b>Axial distance from the inboard side of the mounting face to the inboard edge of the rim.</b> <b>Estimated from the screenshot (~105 mm); please measure in CAD.</b> The gearbox stack is compared against it (it may stick out further if the upright allows)." },
-      { id: "discT", label: "Mounting face thickness", def: 6, step: 0.5, unit: "mm", tip: "<b>Thickness of the rim's centre mounting face</b> that the studs pass through. <b>Estimated (~6 mm); please measure.</b> Only used for the drawing." },
-      { id: "hubBoreD", label: "Centre hole Ø in face", def: 60, step: 1, unit: "mm", tip: "<b>Diameter of the centre hole in the rim's mounting face</b> (for a hub spigot). <b>Guess (60 mm); please measure.</b> Only used for the drawing." },
       { id: "studHead", label: "Stud head behind flange", def: 5, step: 0.5, unit: "mm", tip: "<b>How far the stud heads stick out on the inboard side of the output flange</b> (the studs are pressed in from behind, as in your CAD). The side view starts stage 2 behind the stud heads (or after the axial gap, if that is larger), so the gears never sit in the stud zone. Set to 0 for threaded holes." },
       { id: "plateT", label: "Flange / carrier plate thickness", def: 8, step: 0.5, unit: "mm", tip: "<b>Thickness of the output flange and of each carrier plate</b> in the side view. A first guess until the parts are designed." },
       { id: "axGap", label: "Axial gap between parts", def: 3, step: 0.5, unit: "mm", tip: "<b>Axial running clearance between neighbouring parts</b> (flange, stage 2, stage 1, carrier plate) in the side view." },
@@ -372,16 +401,22 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   tipEl.className = "tip"; tipEl.id = "tip"; tipEl.setAttribute("role", "tooltip");
   document.body.appendChild(tipEl);
   var tipFor = null;
+  // Page zoom set in CSS (--page-zoom); 1 in browsers that don't report it
+  function pageZoom() {
+    var z = document.body.currentCSSZoom || parseFloat(getComputedStyle(document.body).zoom);
+    return z > 0 ? z : 1;
+  }
   function showTip(el) {
     var html = el.getAttribute("data-tip"); if (!html) return;
     tipFor = el; tipEl.innerHTML = html; tipEl.style.display = "block";
-    var r = el.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-    var inAside = !!el.closest("aside") && vw > 820;
+    // work in screen pixels (what getBoundingClientRect returns), then divide by the page zoom for the CSS position
+    var z = pageZoom(), r = el.getBoundingClientRect(), tw = tipEl.offsetWidth * z, th = tipEl.offsetHeight * z, vw = window.innerWidth, vh = window.innerHeight;
+    var inAside = !!el.closest("aside") && vw / z > 820;
     var left, top;
     if (inAside) { left = el.closest("aside").getBoundingClientRect().right + 10; top = r.top + r.height / 2 - 18; }
     else { left = Math.min(Math.max(8, r.left), vw - tw - 8); top = r.bottom + 6; if (top + th > vh - 8) top = r.top - th - 6; }
     top = Math.max(8, Math.min(top, vh - th - 8));
-    tipEl.style.left = left + "px"; tipEl.style.top = top + "px";
+    tipEl.style.left = left / z + "px"; tipEl.style.top = top / z + "px";
   }
   function hideTip() { tipFor = null; tipEl.style.display = "none"; }
   document.addEventListener("mouseover", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (t && t !== tipFor) showTip(t); else if (!t && tipFor) hideTip(); });
@@ -390,9 +425,10 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   window.addEventListener("scroll", hideTip, true);
 
   function buildForm() {
-    var html = "";
+    var html = "", closed = collapsedGroups();
     FIELDS.forEach(function (g) {
-      html += '<fieldset><legend>' + g.group + '</legend>';
+      var shut = closed.indexOf(g.group) >= 0;
+      html += '<fieldset data-g="' + esc(g.group) + '"' + (shut ? ' class="collapsed"' : "") + '><legend><button type="button" class="gtoggle" aria-expanded="' + !shut + '"><span class="chev" aria-hidden="true">▾</span>' + g.group + '</button></legend><div class="gbody">';
       g.items.forEach(function (f) {
         if (f.type === "check") {
           html += '<label class="check" for="' + f.id + '" data-tip="' + esc(f.tip) + '"><input type="checkbox" id="' + f.id + '"' + (f.def ? " checked" : "") + '><span class="lbl">' + f.label + '</span></label>';
@@ -415,10 +451,19 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
         html += '</div>';
         html += '</div>';
       });
-      html += '</fieldset>';
+      html += '</div></fieldset>';
     });
     form.innerHTML = html;
   }
+  // Section titles fold their inputs away; which ones are folded is remembered in this browser
+  function collapsedGroups() { try { return JSON.parse(localStorage.getItem("stepped-planetary-collapsed") || "[]"); } catch (e) { return []; } }
+  form.addEventListener("click", function (e) {
+    var b = e.target.closest("button.gtoggle"); if (!b) return;
+    var fs = b.closest("fieldset"), shut = fs.classList.toggle("collapsed");
+    b.setAttribute("aria-expanded", String(!shut));
+    var list = [].map.call(form.querySelectorAll("fieldset.collapsed"), function (x) { return x.getAttribute("data-g"); });
+    try { localStorage.setItem("stepped-planetary-collapsed", JSON.stringify(list)); } catch (err) {}
+  });
 
   function allIds() {
     var ids = [];
@@ -439,7 +484,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     Object.keys(o || {}).forEach(function (id) { var el = document.getElementById(id); if (!el) return; if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id]; });
   }
   function saveInputs() {
-    var cfg = { savedAt: Date.now(), values: currentValues() };
+    var cfg = { savedAt: Date.now(), values: currentValues(), favourites: state.favs };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) { /* storage unavailable */ }
     writeCfgFile(cfg, false);
   }
@@ -454,6 +499,12 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     var useFile = file && (!local || (file.savedAt || 0) > (local.savedAt || 0));   // ties go to browser storage
     var use = useFile ? file : local;
     if (use) applyValues(use.values);
+    // favourites: the newer copy's list first, plus any only in the other copy
+    var favs = [], seen = {};
+    [use, useFile ? local : file].forEach(function (c) {
+      ((c && c.favourites) || []).forEach(function (fv) { var k = favKey(fv); if (!seen[k]) { seen[k] = 1; favs.push(fv); } });
+    });
+    state.favs = favs;
     cfgMsg(useFile ? "Restored from " + CFG_FILE + when(file.savedAt) + "."
       : local ? "Restored from browser storage" + when(local.savedAt) + "." + (file ? " (" + CFG_FILE + " is older.)" : " No " + CFG_FILE + " found next to this page.")
       : file === null ? "No " + CFG_FILE + " found next to this page. Using defaults." : "Using defaults.");
@@ -493,7 +544,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     } catch (e) { cfgMsg("Couldn't write " + cfgHandle.name + ": " + e.message); return false; }
   }
   async function saveCfgFile(pickNew) {
-    var cfg = { savedAt: Date.now(), values: currentValues() };
+    var cfg = { savedAt: Date.now(), values: currentValues(), favourites: state.favs };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {}
     if (!window.showSaveFilePicker) {                           // other browsers: download it instead
       var a = document.createElement("a");
@@ -535,8 +586,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       matS: val("matS"), matP1: val("matP1"), matP2: val("matP2"), matR: val("matR"), cHlim: num("cHlim"), cFlim: num("cFlim"),
       T: num("T"), n: num("n"), rw: num("rw"), eta: num("eta"), Fz: num("Fz"), mu: num("mu"), rho: num("rho") || 7850,
       boltPCD: num("boltPCD"), boltD: num("boltD"), boltN: Math.max(0, Math.round(num("boltN")) || 0),
-      rimNeckD: num("rimNeckD"), neckLen: num("neckLen"), rimInD: num("rimInD"), rimDepth: num("rimDepth"), discT: num("discT"),
-      hubBoreD: num("hubBoreD"), studHead: num("studHead"), plateT: num("plateT"), axGap: num("axGap")
+      studHead: num("studHead"), plateT: num("plateT"), axGap: num("axGap")
     };
   }
 
@@ -918,7 +968,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     { k: "qmax", t: "Max Ft/(b·m)", fmt: function (r) { return f(Math.max(r.q1, r.q2), 0); } },
     { k: "Jtot", t: "J total kg·cm²", fmt: function (r) { return f(r.Jtot, 3); } },
     { k: "p1Over", t: "P1 tip − ring OD", fmt: function (r) { return sgn(r.p1Over, 1); } },
-    { k: "hunt", t: "Hunting", fmt: function (r) { return r.hunt ? '<span class="ok">yes</span>' : '<span class="warn">no</span>'; } }
+    { k: "hunt", t: "Hunting", fmt: function (r) { return r.hunt ? '<span class="ok">yes</span>' : '<span class="warn">no</span>'; } },
+    { k: "fav", t: "★", fmt: function (r) { var on = isFav(r); return '<button type="button" class="rowfav' + (on ? " on" : "") + '" aria-pressed="' + on + '" aria-label="' + (on ? "Remove from" : "Add to") + ' favourites">' + (on ? "★" : "☆") + "</button>"; } }
   ];
   var COL_TIPS = {
     mode: "Which part drives the wheel: the ring (carrier fixed) or the carrier (ring fixed).",
@@ -939,7 +990,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     qmax: "Highest tooth force per face width per module of the two stages, N/mm², including KA and Kγ.",
     p1Over: "How far the tip of planet step 1 reaches past this design's ring OD (the Ring OD min column), measured radially in mm: (aw + planet step 1 tip Ø/2) − ring OD/2. Positive means planet step 1 sticks out beyond the ring (fine if it sits behind the rim mounting face, see the side view); negative means it stays inside the ring's outline.",
     Jtot: "Total rotational inertia of the gears and carrier, referred to the motor shaft (kg·cm²): stage 1 + stage 2 + carrier, including the planets' spin and their orbit. Compare it with the motor's rotor inertia. Gears are modelled as steel cylinders of pitch diameter × face width.",
-    hunt: "Yes if neither mesh has a common factor in its tooth counts, which gives even wear."
+    hunt: "Yes if neither mesh has a common factor in its tooth counts, which gives even wear.",
+    fav: "Click a row's star to add it to, or remove it from, your favourites (the ★ menu at the top right). Click this header to sort favourites to the top."
   };
   function key(r, k) {
     if (k === "absErr") return Math.abs(r.err);
@@ -947,10 +999,11 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     if (k === "absX2") return Math.abs(r.x2);
     if (k === "qmax") return Math.max(r.q1, r.q2);
     if (k === "hunt") return r.hunt ? 0 : 1;
+    if (k === "fav") return isFav(r) ? 0 : 1;
     return r[k];
   }
 
-  var state = { res: [], view: [], near: [], tab: "table", nearSort: { k: "fail", d: 1 }, brush: {}, sortKey: "absErr", sortDir: 1, selected: null, p: null, G: null, xo: null };
+  var state = { res: [], view: [], near: [], favs: [], pendingFav: null, tab: "table", nearSort: { k: "fail", d: 1 }, brush: {}, sortKey: "absErr", sortDir: 1, selected: null, p: null, G: null, xo: null };
   var SHOW = 300;
 
   // What a near miss failed, and by how much
@@ -1033,11 +1086,13 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   }
   var tbodyEl = document.querySelector("#results tbody");
   tbodyEl.addEventListener("click", onPick);
-  tbodyEl.addEventListener("keydown", function (e) { if (e.key === "Enter") onPick(e); });
-  function select(r) { state.selected = r; state.xo = null; renderTable(); renderDetail(); if (plotVisible()) drawPlot(); }
+  tbodyEl.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.target.closest(".rowfav")) onPick(e); });
+  function select(r) { state.selected = r; state.xo = null; renderTable(); renderDetail(); if (plotVisible()) drawPlot(); renderFav(); }
   function onPick(e) {
     var tr = e.target.closest("tr[data-idx]"); if (!tr) return;
-    select(rowsSrc()[+tr.getAttribute("data-idx")]);
+    var r = rowsSrc()[+tr.getAttribute("data-idx")];
+    if (e.target.closest(".rowfav")) { toggleFav(r); return; }      // the star only (un)favourites, it doesn't select
+    select(r);
   }
 
   // ---------- Summary ----------
@@ -1107,7 +1162,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     var bi = boltInfo(r), si = sideInfo(r);
     checks.push([r.Zr - r.Zp2 >= p.minDiff, "Zr − Zp2 ≥ " + p.minDiff, String(r.Zr - r.Zp2)]);
     checks.push([si.minRim.rimGap >= 1 ? true : si.minRim.rimGap >= 0 ? "warn" : false, "Side view: clear of the wheel rim", sgn(si.minRim.rimGap, 1) + " mm (" + si.minRim.n + ")"]);
-    checks.push([si.total <= p.rimDepth ? true : "warn", "Side view: stack inside rim depth", f(si.total, 1) + " / " + p.rimDepth + " mm"]);
+    checks.push([si.total <= RIM.depth ? true : "warn", "Side view: stack inside rim depth", f(si.total, 1) + " / " + f(RIM.depth, 1) + " mm"]);
     function icon(ok) { return ok === true ? '<span class="ok">✓</span>' : ok === "warn" ? '<span class="warn">!</span>' : '<span class="bad">✕</span>'; }
     var xe = state.xo;
 
@@ -1119,10 +1174,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
           tile("Ratio", f(r.i, 3), sgn(r.err, 2) + "% vs target") +
           tile("Peak wheel torque", f(Tout, 0) + " Nm", "grip limit " + f(gripT, 0) + " Nm") +
           tile("Top speed", f(vmax, 1) + " km/h", f(nOut, 0) + " rpm at the wheel") +
-          tile("Output direction", r.mode === "ringOut" ? "Reversed" : "Same", r.mode === "ringOut" ? "invert the motor in software" : "as the motor") +
-          tile("Min ring OD", f(r.ringOD, 1) + " mm", "before bolt holes or spline") +
-          tile("Widest Ø", f(2 * bi.w[1], 1) + " mm", bi.w[0] + " · PCD Ø" + p.boltPCD + " · side view " + (si.minRim.rimGap < 0 ? "hits rim" : "clear of rim")) +
-          tile("Lowest safety factors", "SF " + f(r.SFmin, 2) + " · SH " + f(r.SHmin, 2), "bending · contact, rough ISO 6336") +
+          tile("Widest Ø", f(2 * bi.w[1], 1) + " mm", bi.w[0]) +
+          tile("Lowest safety factors", '<span class="' + (r.SFmin >= p.SFmin ? "ok" : "bad") + '">' + f(r.SFmin, 2) + '</span> <span class="unitlbl">bending</span><br><span class="' + (r.SHmin >= p.SHmin ? "ok" : "bad") + '">' + f(r.SHmin, 2) + '</span> <span class="unitlbl">contact</span>', "") +
         "</div>" +
         '<div><h3 style="margin-bottom:6px">Profile shift per gear</h3><div class="xedit" data-tip="' + esc("<b>How each stage's total shift is shared.</b> The calculator suggests a split: stage 1 by the DIN 3992 guideline (balances sliding, gives the sun more), stage 2 balanced between planet and ring, and every small gear at least its undercut limit. If that split fails a check the split affects (tip thickness, clearance, contact ratio, strength), the calculator tries other splits inside the limits and keeps the closest one that passes. Change x_sun or x_P2 to try your own split; the partner gear follows so the centre distance stays the same. Every check, diameter and stress below updates. The table keeps the suggested split.") + '">' +
           '<label>x_sun <input type="number" id="xsIn" step="0.01" value="' + r.xs.toFixed(3) + '"></label><span class="derived">→ x_P1 ' + sgn(r.xp1, 3) + '</span>' +
@@ -1159,7 +1212,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
         '<div class="schem">' + schematic(r) +
         '<div class="legend"><span><i style="background:var(--accent)"></i>Sun + planet step 1</span><span><i style="background:var(--accent2)"></i>Planet step 2 + ring</span><span><i style="background:var(--muted)"></i>Carrier</span>' +
         '<button type="button" id="animBtn" class="mini">' + (anim.paused ? "Play" : "Pause") + '</button></div></div>' +
-        '<div class="schem"><h3 data-tip="' + esc("<b>Section through the hub, drawn to scale</b>, oriented like your CAD: outboard at the top. Grey is the wheel rim (mounting face, narrow neck, then the wider barrel). The output member bolts to the face, stage 2 (planet step 2 + ring) sits next to it, and stage 1 (planet step 1 + sun) sits behind it, so planet step 1 can be larger than the bolt circle. Red outlines mark a clash with the rim or the stud heads. Axial thicknesses and gaps come from the “Wheel and hub” inputs.") + '">Side view (section)</h3>' + sideView(r) + "</div>" +
+        '<div class="schem"><h3 data-tip="' + esc("<b>Section through the hub, drawn to scale</b>, oriented like your CAD: outboard at the top. Grey is the real DWT BlueLabel 7in rim, cut from its CAD model (mounting face, short neck, then the Ø241 barrel; the outboard half is above the face). The output member bolts to the face, stage 2 (planet step 2 + ring) sits next to it, and stage 1 (planet step 1 + sun) sits behind it, so planet step 1 can be larger than the bolt circle. Red outlines mark a clash with the rim or the stud heads. Axial thicknesses and gaps come from the “Wheel and hub” inputs.") + '">Side view (section)</h3>' + sideView(r) + "</div>" +
         '<div><h3 style="margin-bottom:6px">Checks</h3><ul class="checks">' +
           checks.map(function (c) { return "<li>" + icon(c[0]) + "<span>" + c[1] + '</span><span class="val">' + c[2] + "</span></li>"; }).join("") +
         "</ul></div>" +
@@ -1178,21 +1231,28 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   }
   function inertiaTable(r) {
     var I = r.inertia, cm = 0.01, N = I.N;
+    function pct(v) { return r.Jtot > 0 ? f(v / r.Jtot * 100, 1) + " %" : "–"; }
     function row(name, body, w, count, orbit) {
       var own = body.J * cm, ref = count * (body.J * w * w + (orbit ? body.m * I.orbit : 0)) * cm;
-      return "<tr><td>" + name + "</td><td>" + f(count * body.m * 1000, 0) + " g</td><td>" + f(own, 4) + "</td><td>" + f(w, 4) + "</td><td>" + f(ref, 4) + "</td></tr>";
+      return "<tr><td>" + name + "</td><td>" + f(count * body.m * 1000, 0) + " g</td><td>" + f(own, 4) + "</td><td>" + f(w, 4) + "</td><td>" + f(ref, 4) + "</td><td>" + pct(ref) + "</td></tr>";
     }
+    function head(t) { return '<tr class="stagehead"><td colspan="6">' + t + "</td></tr>"; }
+    function sum(t, v) { return '<tr class="stagesum"><td>' + t + "</td><td></td><td></td><td></td><td>" + f(v, 4) + "</td><td>" + pct(v) + "</td></tr>"; }
     var tip = "<b>Rotational inertia referred to the motor shaft</b> (kg·cm²): what the motor has to spin up, from kinetic energy, J·(ω/ω_motor)², plus m·(aw·ω_carrier/ω_motor)² for the planets orbiting with a turning carrier. Stage 1 = sun + planet step 1, stage 2 = planet step 2 + ring. Gears are steel cylinders of pitch diameter × face width, planets with a pin bore, the ring from its pitch Ø to its OD, the carrier as two plates of the side-view thickness. Shafts, bearings, the output flange and the hub are not included.";
-    return '<div><h3 style="margin-bottom:6px" data-tip="' + esc(tip) + '">Rotational inertia (referred to the motor)</h3><div style="overflow-x:auto"><table class="kv"><thead><tr><th>Part</th><th>Mass</th><th>J own axis, each kg·cm²</th><th>Speed ÷ motor</th><th>J at motor kg·cm²</th></tr></thead><tbody>' +
+    return '<div><h3 style="margin-bottom:6px" data-tip="' + esc(tip) + '">Rotational inertia (referred to the motor)</h3><div style="overflow-x:auto"><table class="kv"><thead><tr><th>Part</th><th>Mass</th><th>J own axis, each kg·cm²</th><th>Speed ÷ motor</th><th>J at motor kg·cm²</th><th>% of total</th></tr></thead><tbody>' +
+      head("Stage 1 · sun ↔ planet step 1") +
       row("Sun", I.sun, 1, 1, false) +
       row("Planet step 1 × " + N, I.P1, I.wp, N, true) +
-      '<tr><td><b>Stage 1</b></td><td></td><td></td><td></td><td><b>' + f(r.J1, 4) + "</b></td></tr>" +
+      sum("Stage 1", r.J1) +
+      head("Stage 2 · planet step 2 ↔ ring") +
       row("Planet step 2 × " + N, I.P2, I.wp, N, true) +
       row("Ring", I.ring, I.wr, 1, false) +
-      '<tr><td><b>Stage 2</b></td><td></td><td></td><td></td><td><b>' + f(r.J2, 4) + "</b></td></tr>" +
+      sum("Stage 2", r.J2) +
+      head("Carrier") +
       row("Carrier (2 plates)", I.plate, I.wc, 2, false) +
-      '<tr><td><b>Total</b></td><td>' + f(I.mass * 1000, 0) + ' g</td><td></td><td></td><td><b>' + f(r.Jtot, 4) + "</b></td></tr>" +
-      '<tr><td>Total seen at the wheel (× i²)</td><td></td><td></td><td></td><td>' + f(r.Jtot * r.i * r.i / 1e4, 4) + " kg·m²</td></tr>" +
+      sum("Carrier", r.Jc) +
+      '<tr class="grand"><td>Total</td><td>' + f(I.mass * 1000, 0) + ' g</td><td></td><td></td><td>' + f(r.Jtot, 4) + "</td><td>100 %</td></tr>" +
+      '<tr><td>Total seen at the wheel (× i²)</td><td></td><td></td><td></td><td>' + f(r.Jtot * r.i * r.i / 1e4, 4) + " kg·m²</td><td></td></tr>" +
       "</tbody></table></div></div>";
   }
   function tile(k, v, s) { return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + s + "</div></div>"; }
@@ -1222,6 +1282,23 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   // ---------- Side view (axial section) ----------
   // z = 0 at the inboard face of the rim's mounting face, positive going inboard (down the page).
   // Axial stack: output member at the face, stage 2 (P2 + ring) next, stage 1 (P1 + sun) behind it, then the inboard carrier plate.
+  // DWT BlueLabel 7in rim: half-section [r, z] in mm cut from the team's STL (stls/DWT BlueLabel 7in Rim.stl) at 20° (between studs),
+  // simplified to within 0.08 mm. z = 0 at the inboard side of the mounting face, positive inboard (towards the upright).
+  var RIM = { name: "DWT BlueLabel 7in", discT: 6.35, boreD: 107.86, barrelD: 241.12, depth: 106.42,
+    profile: [[53.93,0.0],[53.93,-6.35],[90.91,-6.35],[94.2,-7.2],[96.52,-9.52],[97.27,-12.7],[97.25,-25.21],[97.9,-29.5],[99.62,-33.47],[102.33,-36.82],[119.86,-53.05],[120.85,-55.01],[123.32,-76.41],[124.44,-79.95],[126.84,-82.78],[130.2,-84.49],[133.16,-85.35],[134.3,-86.07],[135.26,-87.29],[136.48,-90.66],[137.09,-91.43],[138.03,-91.69],[138.95,-91.35],[139.49,-90.53],[139.45,-89.55],[138.14,-86.18],[136.51,-83.74],[133.91,-82.3],[131.05,-81.44],[128.79,-80.3],[127.2,-78.41],[126.52,-76.05],[124.04,-54.66],[123.27,-52.51],[122.06,-50.73],[104.52,-34.5],[102.35,-31.82],[100.97,-28.64],[100.78,-26.41],[100.54,-25.21],[100.61,-17.3],[100.46,0.4],[101.33,3.38],[103.37,5.66],[106.13,6.72],[118.08,8.02],[120.86,9.07],[122.9,11.36],[123.78,14.33],[123.78,66.7],[126.52,90.78],[127.2,93.14],[128.79,95.03],[131.03,96.17],[134.04,97.03],[136.56,98.47],[138.19,100.92],[139.45,104.28],[139.49,105.26],[138.95,106.08],[138.03,106.42],[137.09,106.16],[136.48,105.39],[135.26,102.03],[134.3,100.8],[133.16,100.08],[130.2,99.22],[126.84,97.52],[124.44,94.68],[123.32,91.14],[120.56,66.7],[120.56,14.33],[119.75,12.21],[117.74,11.17],[105.78,9.87],[102.64,8.9],[99.93,6.85],[96.69,1.89],[94.62,0.49],[92.07,0.0]] };
+  // Smallest radius of rim material inboard of the face between z0 and z1 (Infinity beyond the rim's inboard edge)
+  function rimInnerR(z0, z1) {
+    var P = RIM.profile, n = P.length, best = Infinity, a = Math.max(z0, 0.01), b = Math.min(z1, RIM.depth);
+    for (var z = a; z <= b + 1e-9; z += Math.max(0.25, (b - a) / 200)) {
+      for (var j = 0; j < n; j++) {
+        var p1 = P[j], p2 = P[(j + 1) % n];
+        if (p1[1] === p2[1] || (p1[1] - z) * (p2[1] - z) > 0) continue;
+        var rr = p1[0] + (z - p1[1]) / (p2[1] - p1[1]) * (p2[0] - p1[0]);
+        if (rr < best) best = rr;
+      }
+    }
+    return best;
+  }
   function sideInfo(r) {
     var p = state.p, t = p.plateT, g = p.axGap, ro = r.mode === "ringOut";
     var pinR = Math.max(r.dfp2 / 2 * 0.45, 2), bd = p.boltD, PR = p.boltPCD / 2, headR = 0.8 * bd;
@@ -1239,9 +1316,9 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     parts.push({ n: "Planet step 1", a: r.aw - r.dap1 / 2, b: r.aw + r.dap1 / 2, z0: z1, z1: z1 + r.b1, c: "--accent" });
     parts.push({ n: "Sun", a: 0, b: r.das / 2, z0: z1, z1: z1 + r.b1, c: "--accent" });
     parts.push({ n: ro ? "Carrier plate (fixed)" : "Carrier plate (inboard)", a: r.das / 2 + 2, b: r.aw + pinR + 5, z0: zi, z1: total, c: "--muted" });
-    var neckR = p.rimNeckD / 2, inR = p.rimInD / 2, minRim = null, clash = [];
+    var minRim = null, clash = [];
     parts.forEach(function (pt) {
-      pt.rimGap = (pt.z0 < p.neckLen ? neckR : inR) - pt.b;
+      pt.rimGap = rimInnerR(pt.z0, pt.z1) - pt.b;
       if (!minRim || pt.rimGap < minRim.rimGap) minRim = pt;
       // stud heads sit behind the output flange: z = t … t + studHead, radius PR ± headR
       var hitZ = pt.z0 < t + p.studHead && pt.z1 > t, hitR = pt.a < PR + headR && pt.b > PR - headR;
@@ -1252,10 +1329,10 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   }
 
   function sideView(r) {
-    var p = state.p, si = sideInfo(r), W = 360, C = W / 2, wt = 4;
-    var inR = p.rimInD / 2, neckR = p.rimNeckD / 2, hubR = p.hubBoreD / 2;
-    var k = (C - 14) / (inR + wt);
-    var zTop = -p.discT - 14, zBot = Math.max(p.rimDepth, si.total) + 18, top = 30;
+    var p = state.p, si = sideInfo(r), W = 360, C = W / 2;
+    var rMax = Math.max.apply(null, RIM.profile.map(function (q) { return q[0]; })), zMin = Math.min.apply(null, RIM.profile.map(function (q) { return q[1]; }));
+    var k = (C - 10) / rMax, inR = RIM.barrelD / 2;
+    var zTop = zMin - 4, zBot = Math.max(RIM.depth, si.total) + 12, top = 30;
     var H = Math.round(top + (zBot - zTop) * k + 46), mono = 'font-family="IBM Plex Mono, monospace"';
     function Y(z) { return top + (z - zTop) * k; }
     function rect(a, b, z0, z1, attrs) {   // mirrored about the axis; a = 0 gives one centred rectangle
@@ -1267,11 +1344,10 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     }
     var out = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Side view section of the gearbox inside the wheel rim, drawn to scale">';
     // wheel rim (section)
-    var rimA = 'fill="var(--muted)" fill-opacity="0.22" stroke="var(--muted)" stroke-width="0.8"';
-    out += rect(hubR, neckR + wt, -p.discT, 0, rimA);                         // mounting face
-    out += rect(neckR, neckR + wt, -p.discT - 10, p.neckLen + wt, rimA);       // neck
-    out += rect(neckR, inR + wt, p.neckLen, p.neckLen + wt, rimA);             // shoulder
-    out += rect(inR, inR + wt, p.neckLen, p.rimDepth, rimA);                   // barrel
+    var rimA = 'fill="var(--muted)" fill-opacity="0.3" stroke="var(--muted)" stroke-width="0.8" stroke-linejoin="round"';
+    [1, -1].forEach(function (sd) {                                            // real rim half-section, mirrored
+      out += '<path ' + rimA + ' d="' + RIM.profile.map(function (q, j) { return (j ? "L" : "M") + (C + sd * q[0] * k).toFixed(2) + "," + Y(q[1]).toFixed(2); }).join("") + 'Z"/>';
+    });
     // gearbox parts
     si.parts.forEach(function (pt) {
       var bad = pt.studClash || pt.rimGap < 0;
@@ -1282,14 +1358,14 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     out += rect(0, Math.max(r.dfs / 4, 2), si.z1 + r.b1, zBot - 4, 'fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="0.7"');
     // studs, nuts and stud heads
     var ink = 'fill="var(--ink)" fill-opacity="0.45" stroke="var(--ink)" stroke-width="0.6"';
-    out += rect(si.PR - si.bd / 2, si.PR + si.bd / 2, -p.discT - 12, si.t, ink);
-    out += rect(si.PR - si.headR, si.PR + si.headR, -p.discT - 7, -p.discT, ink);
+    out += rect(si.PR - si.bd / 2, si.PR + si.bd / 2, -RIM.discT - 12, si.t, ink);
+    out += rect(si.PR - si.headR, si.PR + si.headR, -RIM.discT - 7, -RIM.discT, ink);
     if (p.studHead > 0) out += rect(si.PR - si.headR, si.PR + si.headR, si.t, si.t + p.studHead, si.clash.length ? 'fill="var(--bad)" fill-opacity="0.5" stroke="var(--bad)"' : ink);
     // axis and mounting face line
     out += '<line x1="' + C + '" y1="' + (top - 6) + '" x2="' + C + '" y2="' + Y(zBot).toFixed(1) + '" stroke="var(--muted)" stroke-width="0.7" stroke-dasharray="8 3 2 3"/>';
     // PCD dimension along the top
     var pk = si.PR * k, dyT = 14, ah = 5;
-    out += '<g stroke="var(--ink)" stroke-width="0.7"><line x1="' + (C - pk) + '" y1="' + dyT + '" x2="' + (C + pk) + '" y2="' + dyT + '"/><line x1="' + (C - pk) + '" y1="' + (dyT - 4) + '" x2="' + (C - pk) + '" y2="' + Y(-p.discT - 12).toFixed(1) + '"/><line x1="' + (C + pk) + '" y1="' + (dyT - 4) + '" x2="' + (C + pk) + '" y2="' + Y(-p.discT - 12).toFixed(1) + '"/></g>' +
+    out += '<g stroke="var(--ink)" stroke-width="0.7"><line x1="' + (C - pk) + '" y1="' + dyT + '" x2="' + (C + pk) + '" y2="' + dyT + '"/><line x1="' + (C - pk) + '" y1="' + (dyT - 4) + '" x2="' + (C - pk) + '" y2="' + Y(-RIM.discT - 12).toFixed(1) + '"/><line x1="' + (C + pk) + '" y1="' + (dyT - 4) + '" x2="' + (C + pk) + '" y2="' + Y(-RIM.discT - 12).toFixed(1) + '"/></g>' +
            '<path fill="var(--ink)" d="M' + (C - pk) + "," + dyT + "l" + ah + ",-2.5v5zM" + (C + pk) + "," + dyT + "l" + (-ah) + ',-2.5v5z"/>' +
            '<text x="' + C + '" y="' + (dyT - 4) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)" ' + mono + ' style="paint-order:stroke" stroke="var(--bg)" stroke-width="3">PCD Ø' + p.boltPCD + "</text>";
     out += '<text x="6" y="' + (Y(0) + 3).toFixed(1) + '" font-size="9.5" fill="var(--muted)" ' + mono + '>face</text>';
@@ -1299,7 +1375,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     var mr = si.minRim, yb = Y(zBot) + 14;
     out += '<text x="6" y="' + yb.toFixed(1) + '" font-size="11" fill="' + (mr.rimGap >= 0 ? "var(--ink)" : "var(--bad)") + '" ' + mono + '>Closest to rim: ' + mr.n + " " + sgn(mr.rimGap, 1) + " mm</text>";
     out += '<text x="6" y="' + (yb + 15).toFixed(1) + '" font-size="11" fill="' + (si.clash.length ? "var(--bad)" : "var(--good)") + '" ' + mono + '>Stud heads: ' + (si.clash.length ? "clash with " + si.clash.join(", ") : "clear (stage 2 starts behind them)") + "</text>";
-    out += '<text x="6" y="' + (yb + 30).toFixed(1) + '" font-size="11" fill="var(--muted)" ' + mono + '>Stack ' + si.total.toFixed(1) + " mm of " + p.rimDepth + " mm rim depth · outboard ↑</text>";
+    out += '<text x="6" y="' + (yb + 30).toFixed(1) + '" font-size="11" fill="var(--muted)" ' + mono + '>Stack ' + si.total.toFixed(1) + " mm of " + RIM.depth.toFixed(1) + " mm rim depth · outboard ↑</text>";
     return out + "</svg>";
   }
   function viewScale(r) {
@@ -1639,7 +1715,10 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     var a = t(ya), b = t(yb);
     return [Math.min(a, b), Math.max(a, b)];
   }
-  function pos(e) { var r = e.currentTarget.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function pos(e) {                      // pointer position in canvas CSS pixels, correct under page zoom
+    var el = e.currentTarget, r = el.getBoundingClientRect(), s = el.offsetWidth ? r.width / el.offsetWidth : 1;
+    return { x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s };
+  }
   function axisAt(x, y) {
     if (!geom || y < PAD.t - 10 || y > PAD.t + geom.plotH + 10) return -1;
     for (var i = 0; i < geom.xs.length; i++) if (Math.abs(x - geom.xs[i]) <= 12) return i;
@@ -1699,6 +1778,72 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   if (window.ResizeObserver) new ResizeObserver(function () { if (plotVisible()) schedule(); }).observe(document.getElementById("plotwrap"));
   if (window.matchMedia) { try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (plotVisible()) drawPlot(); }); } catch (e) {} }
 
+  // ---------- Favourites ----------
+  // A favourite stores the design (layout, modules, teeth), any hand-edited profile-shift split and the inputs it was
+  // found with. They are saved with the inputs (browser storage and gearbox-config.js).
+  function favKey(d) { return [d.mode, d.N, d.m1, d.m2, d.Zs, d.Zp1, d.Zp2, d.Zr].join("|"); }
+  function favLabel(d) { return (d.mode === "ringOut" ? "Ring out" : "Carrier out") + " · Zs " + d.Zs + " · Zp1 " + d.Zp1 + " · Zp2 " + d.Zp2 + " · Zr " + d.Zr + " · i " + f(d.i, 3); }
+  function isFav(r) { if (!r) return false; var k = favKey(r); return state.favs.some(function (d) { return favKey(d) === k; }); }
+  function toggleFav(r) {
+    if (!r) return;
+    var k = favKey(r), xo = r === state.selected && state.xo ? { xs: state.xo.xs, xp2: state.xo.xp2 } : null;
+    if (isFav(r)) state.favs = state.favs.filter(function (d) { return favKey(d) !== k; });
+    else state.favs.push({ mode: r.mode, N: r.N, m1: r.m1, m2: r.m2, Zs: r.Zs, Zp1: r.Zp1, Zp2: r.Zp2, Zr: r.Zr, i: r.i,
+      xo: xo, values: currentValues(), savedAt: Date.now() });
+    saveInputs(); renderTable(); renderFav();
+  }
+  function renderFav() {
+    var btn = document.getElementById("favBtn"), menu = document.getElementById("favMenu"), cur = state.selected, on = isFav(cur);
+    btn.textContent = on ? "★" : "☆";
+    btn.setAttribute("aria-label", "Favourites (" + state.favs.length + ")");
+    if (menu.hidden) return;
+    var curKey = cur ? favKey(cur) : "";
+    menu.innerHTML =
+      (state.favs.length ? "<ul>" + state.favs.map(function (d, j) {
+        return '<li class="' + (favKey(d) === curKey ? "cur" : "") + '"><button type="button" class="favitem" data-j="' + j + '">' + favLabel(d) + '</button><button type="button" class="favdel" data-j="' + j + '" aria-label="Remove ' + esc(favLabel(d)) + '">×</button></li>';
+      }).join("") + "</ul>" : '<div class="favempty">No favourites yet. Click the ☆ at the end of a row in the table to add one.</div>') +
+      '<div class="favnote">Saved with your inputs (browser storage and ' + CFG_FILE + '). Choosing one restores the inputs it was found with and shows the design.</div>';
+  }
+  function openFav(open) {
+    var menu = document.getElementById("favMenu");
+    menu.hidden = !open; document.getElementById("favBtn").setAttribute("aria-expanded", String(open));
+    renderFav();
+  }
+  // Rebuild one design directly (used when a favourite no longer passes with the restored inputs)
+  function buildDesign(d, p, G) {
+    var mt1 = d.m1 / G.cb1, mt2 = d.m2 / G.cb2, a01 = mt1 * (d.Zs + d.Zp1) / 2, a02 = mt2 * (d.Zr - d.Zp2) / 2;
+    var aw = p.awMode === "s1" ? a01 : p.awMode === "s2" ? a02 : (a01 + a02) / 2;
+    var x1 = sumX(a01, aw, G.at1, G.an, d.Zs + d.Zp1), x2 = sumX(a02, aw, G.at2, G.an, d.Zr - d.Zp2);
+    if (!isFinite(x1) || !isFinite(x2)) return null;
+    var i = ratioFor(d.mode, d.Zs, d.Zp1, d.Zp2, d.Zr), asmVal = (d.Zs * d.Zp2 + d.Zr * d.Zp1) / (d.N * gcd(d.Zp1, d.Zp2));
+    var c = { mode: d.mode, N: d.N, m1: d.m1, m2: d.m2, Zs: d.Zs, Zp1: d.Zp1, Zp2: d.Zp2, Zr: d.Zr, i: i, err: (i - p.target) / p.target * 100,
+      a01: a01, a02: a02, aw: aw, x1: x1, x2: x2, asmVal: asmVal, asmOk: Math.abs(asmVal - Math.round(asmVal)) < 1e-9, hunt: gcd(d.Zs, d.Zp1) === 1 && gcd(d.Zp2, d.Zr) === 1 };
+    return bestSplit(c, p, G, autoSplit(c, p, G) || looseSplit(c, p), 0);
+  }
+  function showFavResult(d) {
+    var k = favKey(d), hit = null;
+    state.res.concat(state.near).some(function (r) { if (favKey(r) === k) { hit = r; return true; } return false; });
+    if (!hit) hit = buildDesign(d, state.p, state.G);
+    if (!hit) return;
+    state.selected = hit; state.xo = d.xo || null;
+    renderTable(); renderDetail(); if (plotVisible()) drawPlot(); renderFav();
+    document.getElementById("detailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.getElementById("favBtn").addEventListener("click", function (e) { e.stopPropagation(); openFav(document.getElementById("favMenu").hidden); });
+  document.getElementById("favMenu").addEventListener("click", function (e) {
+    e.stopPropagation();
+    var b = e.target.closest("button"); if (!b) return;
+    var j = +b.getAttribute("data-j");
+    if (b.classList.contains("favdel")) { state.favs.splice(j, 1); saveInputs(); renderFav(); renderTable(); }
+    else if (b.classList.contains("favitem")) {
+      var d = state.favs[j]; openFav(false);
+      if (d.values) applyValues(d.values);
+      state.pendingFav = d; run();
+    }
+  });
+  document.addEventListener("click", function () { if (!document.getElementById("favMenu").hidden) openFav(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !document.getElementById("favMenu").hidden) { openFav(false); document.getElementById("favBtn").focus(); } });
+
   // ---------- Run ----------
   function run() {
     var p = readParams();
@@ -1724,6 +1869,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       renderTable(); renderDetail();
       if (plotVisible()) drawPlot();
       btn.textContent = "Find combinations"; btn.disabled = false;
+      if (state.pendingFav) { var fv = state.pendingFav; state.pendingFav = null; showFavResult(fv); }
+      renderFav();
     }, 20);
   }
 
@@ -1731,7 +1878,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   loadInputs();
   try { var savedTab = localStorage.getItem("stepped-planetary-tab"); if (savedTab === "plot" || savedTab === "near") showTab(savedTab, true); } catch (e) {}
   document.getElementById("run").addEventListener("click", run);
-  form.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); run(); } });
+  form.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.target.closest("button")) { e.preventDefault(); run(); } });
   document.getElementById("reset").addEventListener("click", function () {
     try { localStorage.removeItem(STORE_KEY); OLD_KEYS.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
     buildForm(); run();
