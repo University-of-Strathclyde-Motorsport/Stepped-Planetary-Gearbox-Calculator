@@ -17,6 +17,7 @@
   --line: #d6dce2;
   --accent: #1d5fd6;     /* stage 1: sun / planet step 1 */
   --accent2: #c2410c;    /* stage 2: planet step 2 / ring */
+  --bolt: #8b2fc9;       /* rim bolt holes */
   --sel: #e7eefb;
   --good: #15803d;
   --warn: #a15c07;
@@ -28,14 +29,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0e1318; --surface: #151c23; --ink: #e5eaef; --muted: #93a0ad; --line: #28333e;
-    --accent: #6d9cff; --accent2: #ff8b52; --sel: #1b2a40;
+    --accent: #6d9cff; --accent2: #ff8b52; --sel: #1b2a40; --bolt: #c48cff;
     --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0e1318; --surface: #151c23; --ink: #e5eaef; --muted: #93a0ad; --line: #28333e;
-  --accent: #6d9cff; --accent2: #ff8b52; --sel: #1b2a40;
+  --accent: #6d9cff; --accent2: #ff8b52; --sel: #1b2a40; --bolt: #c48cff;
   --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
   color-scheme: dark;
 }
@@ -71,6 +72,8 @@ input[type="number"], input[type="text"], select {
   border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; width: 78px;
 }
 input[type="text"] { width: 118px; }
+input.offable { width: 78px; }
+input.offable.isoff { color: var(--muted); font-style: italic; }
 select { width: 220px; font-family: var(--font-body); }
 input:focus-visible, select:focus-visible, button:focus-visible, th:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 15px; }
@@ -115,7 +118,7 @@ tbody tr.selected { background: var(--sel); }
 .tag.ring { color: var(--accent2); border-color: var(--accent2); }
 .tag.carrier { color: var(--accent); border-color: var(--accent); }
 .ok { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
-.detail { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+.detail { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 24%); gap: 24px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .tile { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--bg); }
 .tile .k { font-size: 11.5px; color: var(--muted); }
@@ -335,24 +338,25 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       { id: "maxXg", label: "Max |x| per gear", def: 0.5, step: 0.05, tip: "<b>Largest profile shift allowed on any single gear.</b> Profile shift moves the cutting tool in or out when the teeth are made: +x gives a thicker root and a thinner tip, −x the opposite. Josh's range is −0.5 to +0.5.<br>Each stage needs a total shift (Σx) to run at the shared centre distance. The calculator splits it between the two gears, gives small gears enough to avoid undercut, and rejects the candidate if no split stays inside this limit." }
     ]},
     { group: "Packaging", items: [
-      { id: "maxOD", label: "Max ring OD", def: 140, step: 1, unit: "mm", tip: "<b>Largest outer diameter the ring gear may have.</b> It's limited by the inside of the rim, the brake and the hub bearing. Your rim's 144 mm bolt circle sits outside this, so the ring needs to be clearly smaller to leave room for a flange and bolts." },
+      { id: "maxOD", off: "max", label: "Max ring OD", def: 140, step: 1, unit: "mm", tip: "<b>Largest outer diameter the ring gear may have.</b> It's limited by the inside of the rim, the brake and the hub bearing. Your rim's 144 mm bolt circle sits outside this, so the ring needs to be clearly smaller to leave room for a flange and bolts." },
+      { id: "maxP1OD", off: "max", label: "Max big planet tip OD", def: 230, step: 1, unit: "mm", tip: "<b>Largest outer diameter the big planets (planet step 1) may sweep</b>: 2 × (centre distance + planet step 1 tip radius). Planet step 1 sits behind the rim's mounting face, so it may be larger than the ring and the bolt circle, but it must stay inside the rim barrel (Ø241 for the DWT 7in rim) with room for the carrier and housing. Designs above this are rejected." },
       { id: "boltPCD", label: "Rim bolt PCD", def: 144, step: 1, unit: "mm", tip: "<b>Pitch circle diameter of the wheel rim's mounting bolts.</b> With ring output, the end view draws the bolt holes on this circle and dimensions the radial gap between the widest part of the gearbox and the holes. A negative gap means something in the gearbox reaches past the inner edge of the holes in the end view; that's only a clash if it's in the same axial plane as the rim mounting." },
       { id: "boltD", label: "Rim bolt hole Ø", def: 10, step: 0.5, unit: "mm", tip: "<b>Diameter of the rim's bolt holes.</b> The gap is measured to the inner edge of the holes (PCD/2 − hole Ø/2)." },
       { id: "boltN", label: "Rim bolt count", def: 4, step: 1, tip: "<b>Number of rim bolts</b>, equally spaced on the PCD." },
-      { id: "studHead", label: "Stud head behind flange", def: 5, step: 0.5, unit: "mm", tip: "<b>How far the stud heads stick out on the inboard side of the output flange</b> (the studs are pressed in from behind, as in your CAD). The side view starts stage 2 behind the stud heads (or after the axial gap, if that is larger), so the gears never sit in the stud zone. Set to 0 for threaded holes." },
+      { id: "faceGap", label: "Gap from rim mounting face", def: 20, step: 1, unit: "mm", tip: "<b>Axial gap between the rim's mounting face and the front of the gearbox</b> in the side view. It is only a reference, to show how far the gearbox internals sit from the mounting points; the parts that join the output to the rim are not drawn." },
       { id: "plateT", label: "Flange / carrier plate thickness", def: 8, step: 0.5, unit: "mm", tip: "<b>Thickness of the output flange and of each carrier plate</b> in the side view. A first guess until the parts are designed." },
       { id: "axGap", label: "Axial gap between parts", def: 3, step: 0.5, unit: "mm", tip: "<b>Axial running clearance between neighbouring parts</b> (flange, stage 2, stage 1, carrier plate) in the side view." },
       { id: "rimK", label: "Ring rim thickness", def: 3, step: 0.25, unit: "× m₂", tip: "<b>Material between the tooth roots and the ring's outer diameter</b>, as a multiple of the module. A thin rim flexes and cracks at the tooth root; the strength estimate raises the ring's bending stress below 3.5 × m (ISO rim factor YB). The checklist's minimum is 1 × tooth height (2.25 × m). Use more where bolt holes or a spline cut into the rim." },
-      { id: "clear", label: "Planet tip clearance", def: 1.0, step: 0.25, unit: "mm", tip: "<b>Minimum gap between the tips of neighbouring planets.</b> Too many planets or too-large planets will collide. About 1 mm or 0.5 × module is a sensible minimum." },
-      { id: "minSunRoot", label: "Min sun root Ø", def: 12, step: 0.5, unit: "mm", tip: "<b>Smallest allowed sun-gear root diameter.</b> The sun sits on, or is machined into, the motor shaft, so its root diameter must leave room for the spline or bore plus a solid rim underneath the teeth." },
-      { id: "minPlanetRoot", label: "Min planet root Ø", def: 18, step: 0.5, unit: "mm", tip: "<b>Smallest allowed root diameter of either planet step.</b> The planet bearing (usually a needle bearing) sits inside the planet. Root Ø ≥ bearing OD + 2 × rim (~3 × module). Josh: don't make the planets too small." },
-      { id: "minDiff", label: "Min Zr − Zp2", def: 10, step: 1, tip: "<b>Minimum difference between ring and planet tooth counts.</b> If an internal gear and its pinion have too few teeth between them, their tips interfere when assembling or running. About 10 or more is safe at 20°." }
+      { id: "clear", off: "min", label: "Planet tip clearance", def: 1.0, step: 0.25, unit: "mm", tip: "<b>Minimum gap between the tips of neighbouring planets.</b> Too many planets or too-large planets will collide. About 1 mm or 0.5 × module is a sensible minimum." },
+      { id: "minSunRoot", off: "min", label: "Min sun root Ø", def: 12, step: 0.5, unit: "mm", tip: "<b>Smallest allowed sun-gear root diameter.</b> The sun sits on, or is machined into, the motor shaft, so its root diameter must leave room for the spline or bore plus a solid rim underneath the teeth." },
+      { id: "minPlanetRoot", off: "min", label: "Min planet root Ø", def: 18, step: 0.5, unit: "mm", tip: "<b>Smallest allowed root diameter of either planet step.</b> The planet bearing (usually a needle bearing) sits inside the planet. Root Ø ≥ bearing OD + 2 × rim (~3 × module). Josh: don't make the planets too small." },
+      { id: "minDiff", off: "min", label: "Min Zr − Zp2", def: 10, step: 1, tip: "<b>Minimum difference between ring and planet tooth counts.</b> If an internal gear and its pinion have too few teeth between them, their tips interfere when assembling or running. About 10 or more is safe at 20°." }
     ]},
     { group: "Geometry limits", items: [
-      { id: "maxStage", label: "Max ratio per mesh", def: 8, step: 0.5, tip: "<b>Largest reduction in a single mesh</b> (Zp1/Zs for stage 1, Zr/Zp2 for stage 2). Gear stages normally run between 1:1 and 8:1. Beyond that the small gear is tiny compared with its mate and wears quickly." },
-      { id: "minEps", label: "Min contact ratio εα", def: 1.1, step: 0.05, tip: "<b>Transverse contact ratio εα:</b> the average number of tooth pairs in contact. Below 1 the drive isn't continuous. Josh's minimum is 1.1. Motorsport gears often sit near 1–1.5, general gears near 2. A whole number is good for noise. ISO 6336 is only valid up to 2.5, so higher values get a warning. Raise the addendum to increase it." },
-      { id: "minSa", label: "Min tooth tip thickness", def: 1.0, step: 0.1, unit: "mm", tip: "<b>Thickness of each tooth at its tip</b> (normal section). A tip that is too thin gets hardened all the way through during case hardening and goes brittle, so it can chip off. Josh's minimum is about 1 mm; you might go lower after checking the heat-treat case depth." },
-      { id: "minCr", label: "Min tip-to-root clearance", def: 0.25, step: 0.05, unit: "mm", tip: "<b>Gap between one gear's tip and the other gear's root</b> at the working centre distance, checked both ways on both meshes. It leaves room for tolerances and oil (squeezing oil out of a tight gap costs power) and stops the tip hitting the root fillet. Standard teeth give 0.25 × module; Josh's minimum is 0.25 mm." }
+      { id: "maxStage", off: "max", label: "Max ratio per mesh", def: 8, step: 0.5, tip: "<b>Largest reduction in a single mesh</b> (Zp1/Zs for stage 1, Zr/Zp2 for stage 2). Gear stages normally run between 1:1 and 8:1. Beyond that the small gear is tiny compared with its mate and wears quickly." },
+      { id: "minEps", off: "min", label: "Min contact ratio εα", def: 1.1, step: 0.05, tip: "<b>Transverse contact ratio εα:</b> the average number of tooth pairs in contact. Below 1 the drive isn't continuous. Josh's minimum is 1.1. Motorsport gears often sit near 1–1.5, general gears near 2. A whole number is good for noise. ISO 6336 is only valid up to 2.5, so higher values get a warning. Raise the addendum to increase it." },
+      { id: "minSa", off: "min", label: "Min tooth tip thickness", def: 1.0, step: 0.1, unit: "mm", tip: "<b>Thickness of each tooth at its tip</b> (normal section). A tip that is too thin gets hardened all the way through during case hardening and goes brittle, so it can chip off. Josh's minimum is about 1 mm; you might go lower after checking the heat-treat case depth." },
+      { id: "minCr", off: "min", label: "Min tip-to-root clearance", def: 0.25, step: 0.05, unit: "mm", tip: "<b>Gap between one gear's tip and the other gear's root</b> at the working centre distance, checked both ways on both meshes. It leaves room for tolerances and oil (squeezing oil out of a tight gap costs power) and stops the tip hitting the root fillet. Standard teeth give 0.25 × module; Josh's minimum is 0.25 mm." }
     ]},
     { group: "Rules", items: [
       { id: "reqAssembly", type: "check", label: "Equally spaced planets", def: true, tip: "<b>Assembly condition.</b> Evenly spaced planets (120° apart for 3) fit only when (Zs·Zp2 + Zr·Zp1) ÷ (N·gcd(Zp1, Zp2)) is a whole number. Uneven spacing is possible but makes the carrier and balancing harder." },
@@ -364,9 +368,9 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       { id: "Kg", label: "Load-sharing factor Kγ", def: 1.15, step: 0.05, tip: "<b>How unevenly the torque splits between planets</b> because of manufacturing errors. 1.0 would be a perfect split. About 1.1–1.2 for 3 planets, higher for 4 or more unless the sun floats. Tolerances are very important in planetary gears." },
       { id: "Kv", label: "Dynamic factor Kv", def: 1.1, step: 0.05, tip: "<b>Dynamic factor Kv.</b> Extra tooth load from tooth errors at speed. About 1.05–1.2 for precision ground gears. MASTA calculates it from the accuracy grade and speed." },
       { id: "KHb", label: "Face load factor KHβ", def: 1.3, step: 0.05, tip: "<b>Face load factor KHβ</b> (also used for bending as KFβ). Covers uneven load across the face width from misalignment and deflection. 1.2–1.5 is a starting guess. MASTA works it out from system deflection and micro geometry. Josh's target is under 1 µm of mesh misalignment per mm of face width." },
-      { id: "SHmin", label: "Min contact safety factor", def: 1.3, step: 0.05, tip: "<b>Required contact (pitting) safety factor SH.</b> Josh's slides give > 1.3; the checklist gives 1.1. The slide value is used by default." },
-      { id: "SFmin", label: "Min bending safety factor", def: 1.6, step: 0.05, tip: "<b>Required bending safety factor SF.</b> Josh's slides give > 1.6; the checklist gives 1.3. Bending failure breaks teeth off, so it gets the bigger margin." },
-      { id: "sHmax", label: "Max contact stress", def: 2200, step: 50, unit: "MPa", tip: "<b>Contact stress limit</b>, whatever the material. Hewland work to below 2200 MPa for typical use and up to 2400 MPa for extreme low-life motorsport." },
+      { id: "SHmin", off: "min", label: "Min contact safety factor", def: 1.3, step: 0.05, tip: "<b>Required contact (pitting) safety factor SH.</b> Josh's slides give > 1.3; the checklist gives 1.1. The slide value is used by default." },
+      { id: "SFmin", off: "min", label: "Min bending safety factor", def: 1.6, step: 0.05, tip: "<b>Required bending safety factor SF.</b> Josh's slides give > 1.6; the checklist gives 1.3. Bending failure breaks teeth off, so it gets the bigger margin." },
+      { id: "sHmax", off: "max", label: "Max contact stress", def: 2200, step: 50, unit: "MPa", tip: "<b>Contact stress limit</b>, whatever the material. Hewland work to below 2200 MPa for typical use and up to 2400 MPa for extreme low-life motorsport." },
       { id: "ZNT", label: "Contact life factor ZNT", def: 1.0, step: 0.05, tip: "<b>Life factor for contact ZNT.</b> 1.0 rates the gear for very long life, which is conservative. A short life such as a racing season allows more (ISO allows up to about 1.6 for very few cycles). Get the real value from a duty cycle in MASTA. The sun sees N contacts per revolution, so it uses up its life fastest." },
       { id: "YNT", label: "Bending life factor YNT", def: 1.0, step: 0.05, tip: "<b>Life factor for bending YNT.</b> 1.0 rates for very long life. For few load cycles ISO allows up to about 2.5 for case-hardened steel. Leave at 1 until you have a duty cycle." }
     ]},
@@ -435,7 +439,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
           return;
         }
         var lid = f.range ? f.range[0] : f.id;
-        html += '<div class="field" data-tip="' + esc(f.tip) + '"><label class="lbl" for="' + lid + '">' + f.label + '</label><div class="inputs">';
+        html += '<div class="field" data-tip="' + esc(f.tip + (f.off ? OFF_TIP : "")) + '"><label class="lbl" for="' + lid + '">' + f.label + '</label><div class="inputs">';
         if (f.range) {
           html += '<input type="number" id="' + f.range[0] + '" value="' + f.def[0] + '" step="1" min="1" aria-label="' + f.label + ' minimum">' +
                   '<span class="dash">–</span>' +
@@ -445,7 +449,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
         } else if (f.type === "text") {
           html += '<input type="text" id="' + f.id + '" value="' + f.def + '">';
         } else {
-          html += '<input type="number" id="' + f.id + '" value="' + f.def + '" step="' + (f.step || 1) + '">';
+          html += f.off ? '<input type="text" class="offable" inputmode="decimal" id="' + f.id + '" value="' + f.def + '" autocomplete="off" spellcheck="false">'
+                        : '<input type="number" id="' + f.id + '" value="' + f.def + '" step="' + (f.step || 1) + '">';
         }
         if (f.unit) html += '<span class="unit">' + f.unit + '</span>';
         html += '</div>';
@@ -564,6 +569,19 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   }
 
   function num(id) { return parseFloat(document.getElementById(id).value); }
+  // Limit boxes accept "off": a max limit becomes +Infinity and a min limit −Infinity, so the check never rejects.
+  var OFF_DIR = {};
+  FIELDS.forEach(function (g) { g.items.forEach(function (f) { if (f.off) OFF_DIR[f.id] = f.off; }); });
+  var OFF_TIP = "<br><i>Type <b>off</b> to turn this check off.</i>";
+  function isOffText(v) { return String(v).trim().toLowerCase() === "off"; }
+  function lim(id) {
+    var v = document.getElementById(id).value;
+    if (isOffText(v)) return OFF_DIR[id] === "max" ? Infinity : -Infinity;
+    return /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/.test(v) ? parseFloat(v) : NaN;
+  }
+  function L(v) { return isFinite(v) ? v : "off"; }
+  function markOff() { [].forEach.call(form.querySelectorAll("input.offable"), function (el) { el.classList.toggle("isoff", isOffText(el.value)); }); }
+  form.addEventListener("input", function (e) { if (e.target.classList.contains("offable")) markOff(); });
   function int(id) { return parseInt(document.getElementById(id).value, 10); }
   function val(id) { return document.getElementById(id).value; }
   function chk(id) { return document.getElementById(id).checked; }
@@ -579,14 +597,14 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       ha1: num("ha1"), hf1: num("hf1"), ha2: num("ha2"), hf2: num("hf2"),
       alpha: num("alpha"), beta1: num("beta1"), beta2: num("beta2"), bf1: num("bf1"), bf2: num("bf2"),
       awMode: val("awMode"), maxXg: num("maxXg"),
-      maxOD: num("maxOD"), rimK: num("rimK"), clear: num("clear"), minSunRoot: num("minSunRoot"), minPlanetRoot: num("minPlanetRoot"), minDiff: num("minDiff"),
-      maxStage: num("maxStage"), minEps: num("minEps"), minSa: num("minSa"), minCr: num("minCr"),
+      maxOD: lim("maxOD"), maxP1OD: lim("maxP1OD"), rimK: num("rimK"), clear: lim("clear"), minSunRoot: lim("minSunRoot"), minPlanetRoot: lim("minPlanetRoot"), minDiff: lim("minDiff"),
+      maxStage: lim("maxStage"), minEps: lim("minEps"), minSa: lim("minSa"), minCr: lim("minCr"),
       reqAssembly: chk("reqAssembly"), reqHunt: chk("reqHunt"), reqStrength: chk("reqStrength"),
-      KA: num("KA"), Kg: num("Kg"), Kv: num("Kv"), KHb: num("KHb"), SHmin: num("SHmin"), SFmin: num("SFmin"), sHmax: num("sHmax"), ZNT: num("ZNT"), YNT: num("YNT"),
+      KA: num("KA"), Kg: num("Kg"), Kv: num("Kv"), KHb: num("KHb"), SHmin: lim("SHmin"), SFmin: lim("SFmin"), sHmax: lim("sHmax"), ZNT: num("ZNT"), YNT: num("YNT"),
       matS: val("matS"), matP1: val("matP1"), matP2: val("matP2"), matR: val("matR"), cHlim: num("cHlim"), cFlim: num("cFlim"),
       T: num("T"), n: num("n"), rw: num("rw"), eta: num("eta"), Fz: num("Fz"), mu: num("mu"), rho: num("rho") || 7850,
       boltPCD: num("boltPCD"), boltD: num("boltD"), boltN: Math.max(0, Math.round(num("boltN")) || 0),
-      studHead: num("studHead"), plateT: num("plateT"), axGap: num("axGap")
+      faceGap: num("faceGap"), plateT: num("plateT"), axGap: num("axGap")
     };
   }
 
@@ -759,15 +777,18 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     r.sHmax = Math.max(s1.sH, s2.sH);
     r.SHmin = Math.min.apply(null, SH);
     r.SFmin = Math.min.apply(null, SF);
+    r.p1OD = 2 * c.aw + dap1;                                   // diameter swept by the big planets
     r.p1Over = c.aw + dap1 / 2 - ringOD / 2;                   // radial: planet step 1 tip beyond this design's ring OD
     r.inertia = inertiaOf(r, p);
     r.J1 = r.inertia.J1; r.J2 = r.inertia.J2; r.Jc = r.inertia.Jc; r.Jtot = r.inertia.Jtot;
+    r.mass = r.inertia.mass;                                    // kg: sun, planets, ring and carrier plates
     r.undercut = xs < xmS - 1e-9 || xp1 < xmP1 - 1e-9 || xp2 < xmP2 - 1e-9;
     r.xOk = Math.max(Math.abs(xs), Math.abs(xp1), Math.abs(xp2), Math.abs(xr)) <= p.maxXg + 1e-9;
     r.stage1 = c.Zp1 / c.Zs; r.stage2 = c.Zr / c.Zp2;
     // every failed check, in search order
     var fl = [];
     if (!(ringOD <= p.maxOD)) fl.push("od");
+    if (!(r.p1OD <= p.maxP1OD)) fl.push("p1od");
     if (!(gap >= p.clear)) fl.push("adjacency");
     if (!(dfs >= p.minSunRoot)) fl.push("sunRoot");
     if (!(r.pRoot >= p.minPlanetRoot)) fl.push("planetRoot");
@@ -789,6 +810,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     ["stageRatio", "Mesh ratio outside 1–max"],
     ["toothDiff", "Zr − Zp2 too small"],
     ["od", "Ring too large for OD"],
+    ["p1od", "Big planet tip OD too large"],
     ["shift", "No profile-shift split within limits"],
     ["assembly", "Won't assemble evenly spaced"],
     ["hunting", "Common tooth factor"],
@@ -815,6 +837,9 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     if (!(p.target > 1)) errs.push("Target ratio must be greater than 1.");
     if (!(p.bf1 > 0 && p.bf2 > 0)) errs.push("Face width factors must be greater than 0.");
     if (!(p.maxXg >= 0)) errs.push("Max |x| per gear must be 0 or more.");
+    Object.keys(OFF_DIR).forEach(function (id) {
+      if (isNaN(p[id])) errs.push(document.querySelector('label[for="' + id + '"]').textContent + ": enter a number or off.");
+    });
     return errs;
   }
   // Non-blocking warnings about inputs outside Josh's guidance / ISO 6336 validity
@@ -915,6 +940,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       case "stageRatio": return (Math.max(r.Zp1 / r.Zs, r.Zr / r.Zp2) - p.maxStage) / p.maxStage;
       case "toothDiff": return (p.minDiff - (r.Zr - r.Zp2)) / p.minDiff;
       case "od": return (r.ringOD - p.maxOD) / p.maxOD;
+      case "p1od": return (r.p1OD - p.maxP1OD) / p.maxP1OD;
       case "shift": return (ax - p.maxXg) / Math.max(p.maxXg, 0.1);
       case "adjacency": return (p.clear - r.gap) / Math.max(p.clear, 1);
       case "sunRoot": return (p.minSunRoot - r.sunRoot) / p.minSunRoot;
@@ -967,6 +993,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     { k: "SFmin", t: "SF min", fmt: function (r) { return cls(r.SFmin >= state.p.SFmin, f(r.SFmin, 2)); } },
     { k: "qmax", t: "Max Ft/(b·m)", fmt: function (r) { return f(Math.max(r.q1, r.q2), 0); } },
     { k: "Jtot", t: "J total kg·cm²", fmt: function (r) { return f(r.Jtot, 3); } },
+    { k: "mass", t: "Mass kg", fmt: function (r) { return f(r.mass, 2); } },
     { k: "p1Over", t: "P1 tip − ring OD", fmt: function (r) { return sgn(r.p1Over, 1); } },
     { k: "hunt", t: "Hunting", fmt: function (r) { return r.hunt ? '<span class="ok">yes</span>' : '<span class="warn">no</span>'; } },
     { k: "fav", t: "★", fmt: function (r) { var on = isFav(r); return '<button type="button" class="rowfav' + (on ? " on" : "") + '" aria-pressed="' + on + '" aria-label="' + (on ? "Remove from" : "Add to") + ' favourites">' + (on ? "★" : "☆") + "</button>"; } }
@@ -988,6 +1015,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     SHmin: "Lowest contact safety factor of the four gears, each with its own material.",
     SFmin: "Lowest bending safety factor of the four gears, each with its own material.",
     qmax: "Highest tooth force per face width per module of the two stages, N/mm², including KA and Kγ.",
+    mass: "Estimated mass of the gears and carrier in kg: sun, all planets, ring and the two carrier plates, as steel (density input) with the same simple shapes as the inertia (pitch Ø × face width; planets with a pin bore; ring from pitch Ø to OD; carrier plates of the side-view thickness). Shafts, bearings, housing and fasteners are not included.",
     p1Over: "How far the tip of planet step 1 reaches past this design's ring OD (the Ring OD min column), measured radially in mm: (aw + planet step 1 tip Ø/2) − ring OD/2. Positive means planet step 1 sticks out beyond the ring (fine if it sits behind the rim mounting face, see the side view); negative means it stays inside the ring's outline.",
     Jtot: "Total rotational inertia of the gears and carrier, referred to the motor shaft (kg·cm²): stage 1 + stage 2 + carrier, including the planets' spin and their orbit. Compare it with the motor's rotor inertia. Gears are modelled as steel cylinders of pitch diameter × face width.",
     hunt: "Yes if neither mesh has a common factor in its tooth counts, which gives even wear.",
@@ -1013,6 +1041,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       case "stageRatio": return "Mesh ratio " + f(r.Zp1 / r.Zs, 2) + " / " + f(r.Zr / r.Zp2, 2) + " > " + p.maxStage;
       case "toothDiff": return "Zr − Zp2 = " + (r.Zr - r.Zp2) + " < " + p.minDiff;
       case "od": return "Ring OD " + f(r.ringOD, 1) + " > " + p.maxOD;
+      case "p1od": return "Big planet tip Ø " + f(r.p1OD, 1) + " > " + p.maxP1OD;
       case "shift": return "Shift |x| " + f(Math.max(Math.abs(r.xs), Math.abs(r.xp1), Math.abs(r.xp2), Math.abs(r.xr)), 2) + " > " + p.maxXg;
       case "assembly": return "Assembly " + f(r.asmVal, 2) + " not whole";
       case "hunting": return "Common factor " + gcd(r.Zs, r.Zp1) + " / " + gcd(r.Zp2, r.Zr);
@@ -1140,27 +1169,28 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
 
     var ucOk = !r.undercut;
     var checks = [
-      [r.ringOD <= p.maxOD, "Ring OD fits the packaging", f(r.ringOD, 1) + " ≤ " + p.maxOD + " mm"],
+      [r.ringOD <= p.maxOD, "Ring OD fits the packaging", f(r.ringOD, 1) + " ≤ " + L(p.maxOD) + (isFinite(p.maxOD) ? " mm" : "")],
+      [r.p1OD <= p.maxP1OD, "Big planet tip OD fits", f(r.p1OD, 1) + " ≤ " + L(p.maxP1OD) + (isFinite(p.maxP1OD) ? " mm" : "")],
       [r.xOk, "Profile shift per gear within ±" + p.maxXg, "max |x| " + f(Math.max(Math.abs(r.xs), Math.abs(r.xp1), Math.abs(r.xp2), Math.abs(r.xr)), 3)],
       [ucOk, "No undercut on sun or planets", ucOk ? "x ≥ x_min on all" : "raise x on the small gear"],
-      [r.stage1 >= 1 && r.stage1 <= p.maxStage && r.stage2 >= 1 && r.stage2 <= p.maxStage, "Ratio per mesh within 1–" + p.maxStage, f(r.stage1, 2) + " / " + f(r.stage2, 2)],
+      [r.stage1 >= 1 && r.stage1 <= p.maxStage && r.stage2 >= 1 && r.stage2 <= p.maxStage, "Ratio per mesh within 1–" + L(p.maxStage), f(r.stage1, 2) + " / " + f(r.stage2, 2)],
       [r.gap >= p.clear, "Clearance between planets", f(r.gap, 2) + " mm"],
       [r.asmOk, "Equal-spacing assembly", f(r.asmVal, 3) + (r.asmOk ? " (whole number)" : "")],
       [r.hunt ? true : "warn", "Hunting tooth", "gcd " + gcd(r.Zs, r.Zp1) + " / " + gcd(r.Zp2, r.Zr)],
       [r.sunRoot >= p.minSunRoot, "Sun root Ø for shaft", f(r.sunRoot, 2) + " mm"],
       [r.pRoot >= p.minPlanetRoot, "Planet root Ø for bearing", f(r.pRoot, 2) + " mm"],
-      [r.epsMin >= p.minEps, "Contact ratio εα ≥ " + p.minEps, f(r.eps1, 2) + " / " + f(r.eps2, 2)],
+      [r.epsMin >= p.minEps, "Contact ratio εα ≥ " + L(p.minEps), f(r.eps1, 2) + " / " + f(r.eps2, 2)],
       [Math.max(r.eps1, r.eps2) <= 2.5 ? true : "warn", "Contact ratio within ISO 6336 (≤ 2.5)", f(Math.max(r.eps1, r.eps2), 2)],
-      [r.saMin >= p.minSa, "Tooth tip thickness ≥ " + p.minSa + " mm", f(r.saMin, 2) + " mm"],
-      [r.crMin >= p.minCr, "Tip-to-root clearance ≥ " + p.minCr + " mm", f(r.cr1, 2) + " / " + f(r.cr2, 2) + " mm"],
-      [r.sHmax <= p.sHmax, "Contact stress ≤ " + p.sHmax + " MPa", f(r.sHmax, 0) + " MPa"],
-      [r.SHmin >= p.SHmin, "Contact safety factor ≥ " + p.SHmin, f(r.SHmin, 2)],
-      [r.SFmin >= p.SFmin, "Bending safety factor ≥ " + p.SFmin, f(r.SFmin, 2)],
+      [r.saMin >= p.minSa, "Tooth tip thickness ≥ " + L(p.minSa) + (isFinite(p.minSa) ? " mm" : ""), f(r.saMin, 2) + " mm"],
+      [r.crMin >= p.minCr, "Tip-to-root clearance ≥ " + L(p.minCr) + (isFinite(p.minCr) ? " mm" : ""), f(r.cr1, 2) + " / " + f(r.cr2, 2) + " mm"],
+      [r.sHmax <= p.sHmax, "Contact stress ≤ " + L(p.sHmax) + (isFinite(p.sHmax) ? " MPa" : ""), f(r.sHmax, 0) + " MPa"],
+      [r.SHmin >= p.SHmin, "Contact safety factor ≥ " + L(p.SHmin), f(r.SHmin, 2)],
+      [r.SFmin >= p.SFmin, "Bending safety factor ≥ " + L(p.SFmin), f(r.SFmin, 2)],
       [isStdModule(r.m1) && isStdModule(r.m2) ? true : "warn", "ISO standard modules", r.m1 + " / " + r.m2 + " mm"],
       [gripPct >= 95 ? true : "warn", "Wheel torque vs grip limit", f(gripPct, 0) + " %"]
     ];
     var bi = boltInfo(r), si = sideInfo(r);
-    checks.push([r.Zr - r.Zp2 >= p.minDiff, "Zr − Zp2 ≥ " + p.minDiff, String(r.Zr - r.Zp2)]);
+    checks.push([r.Zr - r.Zp2 >= p.minDiff, "Zr − Zp2 ≥ " + L(p.minDiff), String(r.Zr - r.Zp2)]);
     checks.push([si.minRim.rimGap >= 1 ? true : si.minRim.rimGap >= 0 ? "warn" : false, "Side view: clear of the wheel rim", sgn(si.minRim.rimGap, 1) + " mm (" + si.minRim.n + ")"]);
     checks.push([si.total <= RIM.depth ? true : "warn", "Side view: stack inside rim depth", f(si.total, 1) + " / " + f(RIM.depth, 1) + " mm"]);
     function icon(ok) { return ok === true ? '<span class="ok">✓</span>' : ok === "warn" ? '<span class="warn">!</span>' : '<span class="bad">✕</span>'; }
@@ -1209,10 +1239,10 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
         inertiaTable(r) +
       "</div>" +
       '<div class="subgrid">' +
-        '<div class="schem">' + schematic(r) +
+        '<div class="schem"><h3 data-tip="' + esc("<b>Section through the hub, drawn to scale</b>, oriented like your CAD: outboard at the top. Grey is the real DWT BlueLabel 7in rim, cut from its CAD model (mounting face, short neck, then the Ø241 barrel; the outboard half is above the face). The output member bolts to the face, stage 2 (planet step 2 + ring) sits next to it, and stage 1 (planet step 1 + sun) sits behind it, so planet step 1 can be larger than the bolt circle. The purple band in the mounting face marks the rim bolt holes (PCD), and the gearbox is drawn a set gap behind the face (input “Gap from rim mounting face”, 20 mm by default) to show how far its internals sit from the mounting points. A red outline means a part hits the rim. Axial thicknesses and gaps come from the “Wheel and hub” inputs.") + '">Side view (section)</h3>' + sideView(r) + "</div>" +
+        '<div class="schem"><h3>Front view</h3>' + schematic(r) +
         '<div class="legend"><span><i style="background:var(--accent)"></i>Sun + planet step 1</span><span><i style="background:var(--accent2)"></i>Planet step 2 + ring</span><span><i style="background:var(--muted)"></i>Carrier</span>' +
         '<button type="button" id="animBtn" class="mini">' + (anim.paused ? "Play" : "Pause") + '</button></div></div>' +
-        '<div class="schem"><h3 data-tip="' + esc("<b>Section through the hub, drawn to scale</b>, oriented like your CAD: outboard at the top. Grey is the real DWT BlueLabel 7in rim, cut from its CAD model (mounting face, short neck, then the Ø241 barrel; the outboard half is above the face). The output member bolts to the face, stage 2 (planet step 2 + ring) sits next to it, and stage 1 (planet step 1 + sun) sits behind it, so planet step 1 can be larger than the bolt circle. Red outlines mark a clash with the rim or the stud heads. Axial thicknesses and gaps come from the “Wheel and hub” inputs.") + '">Side view (section)</h3>' + sideView(r) + "</div>" +
         '<div><h3 style="margin-bottom:6px">Checks</h3><ul class="checks">' +
           checks.map(function (c) { return "<li>" + icon(c[0]) + "<span>" + c[1] + '</span><span class="val">' + c[2] + "</span></li>"; }).join("") +
         "</ul></div>" +
@@ -1300,39 +1330,35 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     return best;
   }
   function sideInfo(r) {
-    var p = state.p, t = p.plateT, g = p.axGap, ro = r.mode === "ringOut";
-    var pinR = Math.max(r.dfp2 / 2 * 0.45, 2), bd = p.boltD, PR = p.boltPCD / 2, headR = 0.8 * bd;
-    var z2 = t + Math.max(g, p.studHead), z1 = z2 + r.b2 + g, zi = z1 + r.b1 + g, total = zi + t;   // stage 2 starts behind the stud heads
+    var p = state.p, t = p.plateT, g = p.axGap, ro = r.mode === "ringOut", g0 = Math.max(p.faceGap, 0);
+    var pinR = Math.max(r.dfp2 / 2 * 0.45, 2), bd = p.boltD, PR = p.boltPCD / 2;
+    // the gearbox starts g0 behind the rim's mounting face (a reference gap, not a connection)
+    var z2 = g0 + t + g, z1 = z2 + r.b2 + g, zi = z1 + r.b1 + g, total = zi + t;
     var parts = [];
     if (ro) {
-      parts.push({ n: "Ring output flange", a: r.dar / 2, b: PR + 0.9 * bd, z0: 0, z1: t, c: "--accent2", out: true });
-      parts.push({ n: "Ring body", a: r.dar / 2, b: r.ringOD / 2, z0: t, z1: z2, c: "--accent2", out: true });
-      parts.push({ n: "Ring gear teeth", a: r.dar / 2, b: r.ringOD / 2, z0: z2, z1: z2 + r.b2, c: "--accent2" });
+      parts.push({ n: "Ring output flange", a: r.dar / 2, b: r.ringOD / 2, z0: g0, z1: g0 + t, c: "--accent2" });
+      parts.push({ n: "Ring gear", a: r.dar / 2, b: r.ringOD / 2, z0: g0 + t, z1: z2 + r.b2, c: "--accent2" });
     } else {
-      parts.push({ n: "Carrier output plate", a: 0, b: Math.max(r.aw + pinR + 5, PR + 0.9 * bd), z0: 0, z1: t, c: "--muted", out: true });
+      parts.push({ n: "Carrier output plate", a: 0, b: r.aw + pinR + 5, z0: g0, z1: g0 + t, c: "--muted" });
       parts.push({ n: "Ring gear (fixed)", a: r.dar / 2, b: r.ringOD / 2, z0: z2, z1: z2 + r.b2, c: "--accent2" });
     }
     parts.push({ n: "Planet step 2", a: r.aw - r.dap2 / 2, b: r.aw + r.dap2 / 2, z0: z2, z1: z2 + r.b2, c: "--accent2" });
     parts.push({ n: "Planet step 1", a: r.aw - r.dap1 / 2, b: r.aw + r.dap1 / 2, z0: z1, z1: z1 + r.b1, c: "--accent" });
     parts.push({ n: "Sun", a: 0, b: r.das / 2, z0: z1, z1: z1 + r.b1, c: "--accent" });
     parts.push({ n: ro ? "Carrier plate (fixed)" : "Carrier plate (inboard)", a: r.das / 2 + 2, b: r.aw + pinR + 5, z0: zi, z1: total, c: "--muted" });
-    var minRim = null, clash = [];
+    var minRim = null;
     parts.forEach(function (pt) {
       pt.rimGap = rimInnerR(pt.z0, pt.z1) - pt.b;
       if (!minRim || pt.rimGap < minRim.rimGap) minRim = pt;
-      // stud heads sit behind the output flange: z = t … t + studHead, radius PR ± headR
-      var hitZ = pt.z0 < t + p.studHead && pt.z1 > t, hitR = pt.a < PR + headR && pt.b > PR - headR;
-      pt.studClash = !pt.out && hitZ && hitR && p.studHead > 0;
-      if (pt.studClash) clash.push(pt.n);
     });
-    return { parts: parts, total: total, t: t, z1: z1, z2: z2, zi: zi, pinR: pinR, PR: PR, bd: bd, headR: headR, minRim: minRim, clash: clash, ro: ro };
+    return { parts: parts, total: total, g0: g0, t: t, z1: z1, z2: z2, zi: zi, pinR: pinR, PR: PR, bd: bd, minRim: minRim, ro: ro };
   }
 
   function sideView(r) {
     var p = state.p, si = sideInfo(r), W = 360, C = W / 2;
     var rMax = Math.max.apply(null, RIM.profile.map(function (q) { return q[0]; })), zMin = Math.min.apply(null, RIM.profile.map(function (q) { return q[1]; }));
     var k = (C - 10) / rMax, inR = RIM.barrelD / 2;
-    var zTop = zMin - 4, zBot = Math.max(RIM.depth, si.total) + 12, top = 30;
+    var zTop = zMin - 4, zBot = Math.max(RIM.depth, si.total + 24) + 12, top = 30;   // room under the stack for the tip dimension
     var H = Math.round(top + (zBot - zTop) * k + 46), mono = 'font-family="IBM Plex Mono, monospace"';
     function Y(z) { return top + (z - zTop) * k; }
     function rect(a, b, z0, z1, attrs) {   // mirrored about the axis; a = 0 gives one centred rectangle
@@ -1349,32 +1375,48 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
       out += '<path ' + rimA + ' d="' + RIM.profile.map(function (q, j) { return (j ? "L" : "M") + (C + sd * q[0] * k).toFixed(2) + "," + Y(q[1]).toFixed(2); }).join("") + 'Z"/>';
     });
     // gearbox parts
+    // bolt holes through the mounting face (section between studs shows where they sit)
+    out += rect(si.PR - si.bd / 2, si.PR + si.bd / 2, -RIM.discT, 0, 'fill="var(--bolt)" fill-opacity="0.75" stroke="var(--bolt)" stroke-width="1"');
     si.parts.forEach(function (pt) {
-      var bad = pt.studClash || pt.rimGap < 0;
+      var bad = pt.rimGap < 0;
       out += rect(pt.a, pt.b, pt.z0, pt.z1, 'fill="var(' + pt.c + ')" fill-opacity="0.22" stroke="' + (bad ? "var(--bad)" : "var(" + pt.c + ")") + '" stroke-width="' + (bad ? 1.6 : 0.9) + '"');
     });
     // planet pins and sun shaft
-    out += rect(r.aw - si.pinR, r.aw + si.pinR, si.ro ? si.z2 : 0, si.total, 'fill="none" stroke="var(--ink)" stroke-width="0.7" stroke-dasharray="3 2"');
+    out += rect(r.aw - si.pinR, r.aw + si.pinR, si.ro ? si.z2 : si.g0, si.total, 'fill="none" stroke="var(--ink)" stroke-width="0.7" stroke-dasharray="3 2"');
     out += rect(0, Math.max(r.dfs / 4, 2), si.z1 + r.b1, zBot - 4, 'fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="0.7"');
-    // studs, nuts and stud heads
-    var ink = 'fill="var(--ink)" fill-opacity="0.45" stroke="var(--ink)" stroke-width="0.6"';
-    out += rect(si.PR - si.bd / 2, si.PR + si.bd / 2, -RIM.discT - 12, si.t, ink);
-    out += rect(si.PR - si.headR, si.PR + si.headR, -RIM.discT - 7, -RIM.discT, ink);
-    if (p.studHead > 0) out += rect(si.PR - si.headR, si.PR + si.headR, si.t, si.t + p.studHead, si.clash.length ? 'fill="var(--bad)" fill-opacity="0.5" stroke="var(--bad)"' : ink);
+    // small part labels (with a background halo so they read over the drawing)
+    function lbl(x, y, t, anchor, col) {
+      return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + anchor + '" font-size="8.5" fill="' + (col || "var(--ink)") + '" font-family="IBM Plex Sans, system-ui, sans-serif">' + t + "</text>";
+    }
+    var z2m = Y(si.z2 + r.b2 / 2) + 3, z1m = Y(si.z1 + r.b1 / 2) + 3;
+    out += lbl(C + r.aw * k, z1m, "Big planet", "middle");
+    out += lbl(C + r.aw * k, z2m, "Baby planet", "middle");
+    out += lbl(C + r.ringOD / 2 * k + 3, z2m, "Ring", "start");
+    out += lbl(C, z1m, "Sun", "middle");
+    out += lbl(C + Math.max(r.dfs / 4, 2) * k + 3, Math.max(Y(zBot - 10), Y(si.total) + 30), "Motor shaft", "start");
+    out += lbl(C + 117 * k, Y(-66), "DWT 7in rim", "end", "var(--muted)");
+    si.parts.forEach(function (pt) {                                           // carrier plates, labelled just outside their edge
+      if (pt.n.indexOf("Carrier") !== 0) return;
+      var t = pt.n === "Carrier output plate" ? "Carrier (output)" : si.ro ? "Carrier (fixed)" : "Carrier";
+      out += lbl(C + pt.b * k + 3, Y((pt.z0 + pt.z1) / 2) + 3, t, "start", "var(--muted)");
+    });
+    // tip-to-tip diameter of the big planets, dimensioned just behind the stack
+    var tk = r.p1OD / 2 * k, ty0 = Y(si.z1 + r.b1), tyd = Y(si.total) + 17, ta = 4;   // below the inboard carrier, above the motor shaft label
+    out += '<g stroke="var(--accent)" stroke-width="0.8" fill="none"><line x1="' + (C - tk).toFixed(2) + '" y1="' + ty0.toFixed(1) + '" x2="' + (C - tk).toFixed(2) + '" y2="' + (tyd + 3).toFixed(1) + '"/><line x1="' + (C + tk).toFixed(2) + '" y1="' + ty0.toFixed(1) + '" x2="' + (C + tk).toFixed(2) + '" y2="' + (tyd + 3).toFixed(1) + '"/>' +
+           '<line x1="' + (C - tk).toFixed(2) + '" y1="' + tyd.toFixed(1) + '" x2="' + (C + tk).toFixed(2) + '" y2="' + tyd.toFixed(1) + '"/></g>' +
+           '<path fill="var(--accent)" d="M' + (C - tk).toFixed(2) + "," + tyd.toFixed(1) + "l" + ta + ",-2v4zM" + (C + tk).toFixed(2) + "," + tyd.toFixed(1) + "l" + (-ta) + ',-2v4z"/>';
+    out += lbl(C + (tk / 2), tyd - 2.5, "Ø" + f(r.p1OD, 1) + " big planet tips", "middle", "var(--accent)");
     // axis and mounting face line
     out += '<line x1="' + C + '" y1="' + (top - 6) + '" x2="' + C + '" y2="' + Y(zBot).toFixed(1) + '" stroke="var(--muted)" stroke-width="0.7" stroke-dasharray="8 3 2 3"/>';
     // PCD dimension along the top
     var pk = si.PR * k, dyT = 14, ah = 5;
-    out += '<g stroke="var(--ink)" stroke-width="0.7"><line x1="' + (C - pk) + '" y1="' + dyT + '" x2="' + (C + pk) + '" y2="' + dyT + '"/><line x1="' + (C - pk) + '" y1="' + (dyT - 4) + '" x2="' + (C - pk) + '" y2="' + Y(-RIM.discT - 12).toFixed(1) + '"/><line x1="' + (C + pk) + '" y1="' + (dyT - 4) + '" x2="' + (C + pk) + '" y2="' + Y(-RIM.discT - 12).toFixed(1) + '"/></g>' +
+    out += '<g stroke="var(--ink)" stroke-width="0.7"><line x1="' + (C - pk) + '" y1="' + dyT + '" x2="' + (C + pk) + '" y2="' + dyT + '"/><line x1="' + (C - pk) + '" y1="' + (dyT - 4) + '" x2="' + (C - pk) + '" y2="' + Y(-RIM.discT).toFixed(1) + '"/><line x1="' + (C + pk) + '" y1="' + (dyT - 4) + '" x2="' + (C + pk) + '" y2="' + Y(-RIM.discT).toFixed(1) + '"/></g>' +
            '<path fill="var(--ink)" d="M' + (C - pk) + "," + dyT + "l" + ah + ",-2.5v5zM" + (C + pk) + "," + dyT + "l" + (-ah) + ',-2.5v5z"/>' +
-           '<text x="' + C + '" y="' + (dyT - 4) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)" ' + mono + ' style="paint-order:stroke" stroke="var(--bg)" stroke-width="3">PCD Ø' + p.boltPCD + "</text>";
-    out += '<text x="6" y="' + (Y(0) + 3).toFixed(1) + '" font-size="9.5" fill="var(--muted)" ' + mono + '>face</text>';
-    out += '<text x="6" y="' + (Y(si.total) - 2).toFixed(1) + '" font-size="9.5" fill="var(--muted)" ' + mono + '>stack ' + si.total.toFixed(0) + '</text>';
-    out += '<line x1="2" y1="' + Y(si.total).toFixed(1) + '" x2="' + (C - inR * k - 2).toFixed(1) + '" y2="' + Y(si.total).toFixed(1) + '" stroke="var(--muted)" stroke-width="0.6" stroke-dasharray="2 2"/>';
+           '<text x="' + C + '" y="' + (dyT - 4) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)" ' + mono + '>PCD Ø' + p.boltPCD + "</text>";
     // results under the drawing
     var mr = si.minRim, yb = Y(zBot) + 14;
     out += '<text x="6" y="' + yb.toFixed(1) + '" font-size="11" fill="' + (mr.rimGap >= 0 ? "var(--ink)" : "var(--bad)") + '" ' + mono + '>Closest to rim: ' + mr.n + " " + sgn(mr.rimGap, 1) + " mm</text>";
-    out += '<text x="6" y="' + (yb + 15).toFixed(1) + '" font-size="11" fill="' + (si.clash.length ? "var(--bad)" : "var(--good)") + '" ' + mono + '>Stud heads: ' + (si.clash.length ? "clash with " + si.clash.join(", ") : "clear (stage 2 starts behind them)") + "</text>";
+    out += '<text x="6" y="' + (yb + 15).toFixed(1) + '" font-size="11" fill="var(--bolt)" ' + mono + '>Gearbox starts ' + f(si.g0, 0) + " mm behind the mounting face</text>";
     out += '<text x="6" y="' + (yb + 30).toFixed(1) + '" font-size="11" fill="var(--muted)" ' + mono + '>Stack ' + si.total.toFixed(1) + " mm of " + RIM.depth.toFixed(1) + " mm rim depth · outboard ↑</text>";
     return out + "</svg>";
   }
@@ -1391,12 +1433,12 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     var rgRa = r.dar / 2 * k, rgRf = r.dfr / 2 * k;
     var aw = r.aw * k;
     var H = S + 66, mono = 'font-family="IBM Plex Mono, monospace"';
-    var out = '<svg viewBox="0 0 ' + S + " " + H + '" role="img" aria-label="Animated end view of the gearbox drawn to scale, with the widest diameter' + (bi.show ? " and the rim bolt holes" : "") + '"><g transform="translate(' + C + "," + C + ')">';
+    var out = '<svg id="endView" viewBox="0 0 ' + S + " " + H + '" role="img" aria-label="Animated end view of the gearbox drawn to scale, with the widest diameter' + (bi.show ? " and the rim bolt holes" : "") + '"><g transform="translate(' + C + "," + C + ')">';
     var holes = "";
     if (bi.show) {
       for (var h = 0; h < state.p.boltN; h++) {
         var ha = Math.PI / 4 + 2 * Math.PI * h / state.p.boltN;
-        holes += '<circle cx="' + (bi.R * k * Math.cos(ha)).toFixed(2) + '" cy="' + (bi.R * k * Math.sin(ha)).toFixed(2) + '" r="' + (bi.hole * k).toFixed(2) + '" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.1"/>';
+        holes += '<circle cx="' + (bi.R * k * Math.cos(ha)).toFixed(2) + '" cy="' + (bi.R * k * Math.sin(ha)).toFixed(2) + '" r="' + (bi.hole * k).toFixed(2) + '" fill="var(--bolt)" fill-opacity="0.55" stroke="var(--bolt)" stroke-width="1.4"/>';
       }
     }
     out += '<g id="g-ring"><path fill-rule="evenodd" fill="var(--accent2)" fill-opacity="0.16" stroke="var(--accent2)" stroke-width="0.9" stroke-linejoin="round" d="' + circlePath(R * k) + gearPath(r.Zr, rgRa, rgRf) + '"/>' +
@@ -1456,7 +1498,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   var anim = { raf: 0, paused: reduceMotion, t: 0, last: 0, r: null };
   function startAnim(r) {
     cancelAnimationFrame(anim.raf);
-    var svg = document.querySelector("#detailPanel svg"); if (!svg) return;
+    var svg = document.getElementById("endView"); if (!svg) return;
     var N = r.N, aw = r.aw * viewScale(r);
     var TAU = 2 * Math.PI, thetas = [], b0 = [];
     for (var j = 0; j < N; j++) {
@@ -1502,11 +1544,11 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
 
   // ---------- CSV ----------
   document.getElementById("copycsv").addEventListener("click", function () {
-    var head = "output,N,m1,m2,Zs,Zp1,Zp2,Zr,ratio,err_pct,ring_OD_min_mm,aw_mm,sum_x1,sum_x2,x_sun,x_p1,x_p2,x_ring,eps_a1,eps_a2,tip_thick_min_mm,tip_root_clear_min_mm,Ft1_N,Ft2_N,sigmaH1_MPa,sigmaH2_MPa,SH_min,SF_sun,SF_p1,SF_p2,SF_ring,J_stage1_kgcm2,J_stage2_kgcm2,J_carrier_kgcm2,J_total_kgcm2,p1_tip_minus_ring_OD_radial_mm,hunting,failed_check";
+    var head = "output,N,m1,m2,Zs,Zp1,Zp2,Zr,ratio,err_pct,ring_OD_min_mm,aw_mm,sum_x1,sum_x2,x_sun,x_p1,x_p2,x_ring,eps_a1,eps_a2,tip_thick_min_mm,tip_root_clear_min_mm,Ft1_N,Ft2_N,sigmaH1_MPa,sigmaH2_MPa,SH_min,SF_sun,SF_p1,SF_p2,SF_ring,J_stage1_kgcm2,J_stage2_kgcm2,J_carrier_kgcm2,J_total_kgcm2,mass_kg,p1_tip_minus_ring_OD_radial_mm,hunting,failed_check";
     var lines = rowsSrc().map(function (r) {
       return [r.mode === "ringOut" ? "ring" : "carrier", r.N, r.m1, r.m2, r.Zs, r.Zp1, r.Zp2, r.Zr, r.i.toFixed(4), r.err.toFixed(3), r.ringOD.toFixed(2), r.aw.toFixed(4), r.x1.toFixed(4), r.x2.toFixed(4),
         r.xs.toFixed(4), r.xp1.toFixed(4), r.xp2.toFixed(4), r.xr.toFixed(4), r.eps1.toFixed(3), r.eps2.toFixed(3), r.saMin.toFixed(3), r.crMin.toFixed(3),
-        r.Ft1.toFixed(0), r.Ft2.toFixed(0), r.sH1.toFixed(0), r.sH2.toFixed(0), r.SHmin.toFixed(3), r.SF[0].toFixed(3), r.SF[1].toFixed(3), r.SF[2].toFixed(3), r.SF[3].toFixed(3), r.J1.toFixed(4), r.J2.toFixed(4), r.Jc.toFixed(4), r.Jtot.toFixed(4), r.p1Over.toFixed(2), r.hunt ? 1 : 0, r.fail ? '"' + failText(r) + '"' : ""].join(",");
+        r.Ft1.toFixed(0), r.Ft2.toFixed(0), r.sH1.toFixed(0), r.sH2.toFixed(0), r.SHmin.toFixed(3), r.SF[0].toFixed(3), r.SF[1].toFixed(3), r.SF[2].toFixed(3), r.SF[3].toFixed(3), r.J1.toFixed(4), r.J2.toFixed(4), r.Jc.toFixed(4), r.Jtot.toFixed(4), r.mass.toFixed(3), r.p1Over.toFixed(2), r.hunt ? 1 : 0, r.fail ? '"' + failText(r) + '"' : ""].join(",");
     });
     var text = head + "\n" + lines.join("\n");
     var btn = this;
@@ -1536,6 +1578,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     { k: "SHmin", t: "SH min", d: 2, get: function (r) { return r.SHmin; } },
     { k: "SFmin", t: "SF min", d: 2, get: function (r) { return r.SFmin; } },
     { k: "Jtot", t: "J kg·cm²", d: 2, get: function (r) { return r.Jtot; } },
+    { k: "mass", t: "Mass kg", d: 2, get: function (r) { return r.mass; } },
     { k: "p1Over", t: "P1 − ring OD", d: 1, get: function (r) { return r.p1Over; } }
   ];
   // inv: true when a high value is good (drawn in the "best" colour)
@@ -1846,6 +1889,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
 
   // ---------- Run ----------
   function run() {
+    markOff();
     var p = readParams();
     var errs = validate(p);
     if (errs.length) { renderSummary(null, 0, errs.join(" ")); return; }
