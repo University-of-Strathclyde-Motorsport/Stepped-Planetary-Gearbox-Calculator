@@ -77,7 +77,8 @@ button { font-family: var(--font-body); font-size: 14px; font-weight: 500; borde
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 :root[data-theme="dark"] button.primary { color: #0e1318; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.primary { color: #0e1318; } }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--surface); padding-top: 8px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; position: sticky; bottom: 0; background: var(--surface); padding: 8px 0; }
+.cfgstatus { flex-basis: 100%; font-size: 12px; color: var(--muted); line-height: 1.35; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .summary { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .summary .headline { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; }
@@ -163,6 +164,9 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     <div class="actions">
       <button class="primary" id="run" type="button">Find combinations</button>
       <button id="reset" type="button">Reset defaults</button>
+      <button id="cfgSave" type="button" data-tip="<b>Save your inputs to gearbox-config.js</b> in the same folder as this HTML file. The page reads that file every time it opens, and so will any new version of the page you put in that folder.<br>In Chrome or Edge you choose the file once (save it next to the HTML); after that every run updates it automatically. The browser may ask for permission again after it restarts: one click on this button. In other browsers it downloads the file for you to move into the folder.<br>Your inputs are also kept in browser storage; whichever copy is newer is used.">Save config file</button>
+      <button id="cfgChange" type="button" class="mini" hidden data-tip="Pick a different config file to save to.">Change file…</button>
+      <div id="cfgStatus" class="cfgstatus" aria-live="polite"></div>
     </div>
   </aside>
 
@@ -228,6 +232,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   </main>
 </div>
 
+<!-- Saved inputs: gearbox-config.js next to this file (optional; written by "Save config file") -->
+<script src="gearbox-config.js" onerror="window.GEARBOX_CONFIG = null"></script>
 <script>
 (function () {
   "use strict";
@@ -355,7 +361,9 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   ];
 
   var form = document.getElementById("form");
-  var STORE_KEY = "stepped-planetary-inputs-v2";
+  var STORE_KEY = "stepped-planetary-config";                  // stable: don't version it, so new pages keep the inputs
+  var OLD_KEYS = ["stepped-planetary-inputs-v2"];
+  var CFG_FILE = "gearbox-config.js";
 
   function esc(t) { return (t || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -418,19 +426,90 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     return ids;
   }
 
+  // ---------- Saved inputs: browser storage + a config file next to the page ----------
+  // The page loads gearbox-config.js from its own folder (script tag in <head>), so any version of the page
+  // in that folder restores the last inputs. The newer of that file and browser storage wins. Unknown or
+  // missing inputs are ignored, so new versions with extra inputs keep their defaults for those.
+  function currentValues() {
+    var o = {};
+    allIds().forEach(function (id) { var el = document.getElementById(id); o[id] = el.type === "checkbox" ? el.checked : el.value; });
+    return o;
+  }
+  function applyValues(o) {
+    Object.keys(o || {}).forEach(function (id) { var el = document.getElementById(id); if (!el) return; if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id]; });
+  }
   function saveInputs() {
-    try {
-      var o = {};
-      allIds().forEach(function (id) { var el = document.getElementById(id); o[id] = el.type === "checkbox" ? el.checked : el.value; });
-      localStorage.setItem(STORE_KEY, JSON.stringify(o));
-    } catch (e) { /* storage unavailable */ }
+    var cfg = { savedAt: Date.now(), values: currentValues() };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) { /* storage unavailable */ }
+    writeCfgFile(cfg, false);
   }
   function loadInputs() {
+    var local = null;
     try {
-      var s = localStorage.getItem(STORE_KEY); if (!s) return;
-      var o = JSON.parse(s);
-      Object.keys(o).forEach(function (id) { var el = document.getElementById(id); if (!el) return; if (el.type === "checkbox") el.checked = !!o[id]; else el.value = o[id]; });
+      var s = localStorage.getItem(STORE_KEY);
+      if (s) local = JSON.parse(s);
+      else OLD_KEYS.some(function (k) { var t = localStorage.getItem(k); if (t) { local = { savedAt: 0, values: JSON.parse(t) }; return true; } return false; });
     } catch (e) { /* ignore */ }
+    var file = window.GEARBOX_CONFIG && window.GEARBOX_CONFIG.values ? window.GEARBOX_CONFIG : null;
+    var useFile = file && (!local || (file.savedAt || 0) > (local.savedAt || 0));   // ties go to browser storage
+    var use = useFile ? file : local;
+    if (use) applyValues(use.values);
+    cfgMsg(useFile ? "Restored from " + CFG_FILE + when(file.savedAt) + "."
+      : local ? "Restored from browser storage" + when(local.savedAt) + "." + (file ? " (" + CFG_FILE + " is older.)" : " No " + CFG_FILE + " found next to this page.")
+      : file === null ? "No " + CFG_FILE + " found next to this page. Using defaults." : "Using defaults.");
+  }
+  function when(t) { return t ? " (saved " + new Date(t).toLocaleString() + ")" : ""; }
+  function cfgMsg(t) { var el = document.getElementById("cfgStatus"); if (el) el.textContent = t; }
+
+  var cfgHandle = null;                                         // File System Access handle (Chrome/Edge), kept in IndexedDB
+  function idb(mode, value) {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) return reject(new Error("no IndexedDB"));
+      var req = indexedDB.open("stepped-planetary", 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore("kv"); };
+      req.onerror = function () { reject(req.error); };
+      req.onsuccess = function () {
+        var tx = req.result.transaction("kv", mode === "get" ? "readonly" : "readwrite"), st = tx.objectStore("kv");
+        var r2 = mode === "get" ? st.get("cfgHandle") : mode === "del" ? st.delete("cfgHandle") : st.put(value, "cfgHandle");
+        r2.onsuccess = function () { resolve(r2.result); }; r2.onerror = function () { reject(r2.error); };
+      };
+    });
+  }
+  function cfgText(cfg) {
+    return "// Stepped planetary gearbox calculator: saved inputs.\n// Keep this file in the same folder as the calculator HTML. Any version of the page in that folder reads it when it opens.\n// Saved " + new Date(cfg.savedAt).toLocaleString() + "\nwindow.GEARBOX_CONFIG = " + JSON.stringify(cfg, null, 2) + ";\n";
+  }
+  async function writeCfgFile(cfg, interactive) {
+    if (!cfgHandle) return false;
+    try {
+      var perm = await cfgHandle.queryPermission({ mode: "readwrite" });
+      if (perm !== "granted") {
+        if (!interactive) { cfgMsg("Linked to " + cfgHandle.name + ", but the browser needs permission again: click “Save config file” to update it."); return false; }
+        perm = await cfgHandle.requestPermission({ mode: "readwrite" });
+        if (perm !== "granted") { cfgMsg("Permission refused, so " + cfgHandle.name + " was not updated."); return false; }
+      }
+      var w = await cfgHandle.createWritable(); await w.write(cfgText(cfg)); await w.close();
+      cfgMsg("Saved to " + cfgHandle.name + " at " + new Date(cfg.savedAt).toLocaleTimeString() + (cfgHandle.name !== CFG_FILE ? ". Rename it to " + CFG_FILE + " so the page finds it." : ". It updates on every run."));
+      return true;
+    } catch (e) { cfgMsg("Couldn't write " + cfgHandle.name + ": " + e.message); return false; }
+  }
+  async function saveCfgFile(pickNew) {
+    var cfg = { savedAt: Date.now(), values: currentValues() };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {}
+    if (!window.showSaveFilePicker) {                           // other browsers: download it instead
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([cfgText(cfg)], { type: "text/javascript" }));
+      a.download = CFG_FILE; document.body.appendChild(a); a.click(); a.remove();
+      cfgMsg("Downloaded " + CFG_FILE + ". Move it into the same folder as this HTML file (replace the old one).");
+      return;
+    }
+    try {
+      if (!cfgHandle || pickNew) {
+        cfgHandle = await window.showSaveFilePicker({ suggestedName: CFG_FILE, types: [{ description: "Gearbox calculator config", accept: { "text/javascript": [".js"] } }] });
+        try { await idb("put", cfgHandle); } catch (e) {}
+        document.getElementById("cfgChange").hidden = false;
+      }
+      await writeCfgFile(cfg, true);
+    } catch (e) { if (e.name !== "AbortError") cfgMsg("Couldn't save: " + e.message); }
   }
 
   function num(id) { return parseFloat(document.getElementById(id).value); }
@@ -630,6 +709,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     r.sHmax = Math.max(s1.sH, s2.sH);
     r.SHmin = Math.min.apply(null, SH);
     r.SFmin = Math.min.apply(null, SF);
+    r.p1Over = c.aw + dap1 / 2 - ringOD / 2;                   // radial: planet step 1 tip beyond this design's ring OD
     r.inertia = inertiaOf(r, p);
     r.J1 = r.inertia.J1; r.J2 = r.inertia.J2; r.Jc = r.inertia.Jc; r.Jtot = r.inertia.Jtot;
     r.undercut = xs < xmS - 1e-9 || xp1 < xmP1 - 1e-9 || xp2 < xmP2 - 1e-9;
@@ -837,6 +917,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     { k: "SFmin", t: "SF min", fmt: function (r) { return cls(r.SFmin >= state.p.SFmin, f(r.SFmin, 2)); } },
     { k: "qmax", t: "Max Ft/(b·m)", fmt: function (r) { return f(Math.max(r.q1, r.q2), 0); } },
     { k: "Jtot", t: "J total kg·cm²", fmt: function (r) { return f(r.Jtot, 3); } },
+    { k: "p1Over", t: "P1 tip − ring OD", fmt: function (r) { return sgn(r.p1Over, 1); } },
     { k: "hunt", t: "Hunting", fmt: function (r) { return r.hunt ? '<span class="ok">yes</span>' : '<span class="warn">no</span>'; } }
   ];
   var COL_TIPS = {
@@ -856,6 +937,7 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     SHmin: "Lowest contact safety factor of the four gears, each with its own material.",
     SFmin: "Lowest bending safety factor of the four gears, each with its own material.",
     qmax: "Highest tooth force per face width per module of the two stages, N/mm², including KA and Kγ.",
+    p1Over: "How far the tip of planet step 1 reaches past this design's ring OD (the Ring OD min column), measured radially in mm: (aw + planet step 1 tip Ø/2) − ring OD/2. Positive means planet step 1 sticks out beyond the ring (fine if it sits behind the rim mounting face, see the side view); negative means it stays inside the ring's outline.",
     Jtot: "Total rotational inertia of the gears and carrier, referred to the motor shaft (kg·cm²): stage 1 + stage 2 + carrier, including the planets' spin and their orbit. Compare it with the motor's rotor inertia. Gears are modelled as steel cylinders of pitch diameter × face width.",
     hunt: "Yes if neither mesh has a common factor in its tooth counts, which gives even wear."
   };
@@ -1344,11 +1426,11 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
 
   // ---------- CSV ----------
   document.getElementById("copycsv").addEventListener("click", function () {
-    var head = "output,N,m1,m2,Zs,Zp1,Zp2,Zr,ratio,err_pct,ring_OD_min_mm,aw_mm,sum_x1,sum_x2,x_sun,x_p1,x_p2,x_ring,eps_a1,eps_a2,tip_thick_min_mm,tip_root_clear_min_mm,Ft1_N,Ft2_N,sigmaH1_MPa,sigmaH2_MPa,SH_min,SF_sun,SF_p1,SF_p2,SF_ring,J_stage1_kgcm2,J_stage2_kgcm2,J_carrier_kgcm2,J_total_kgcm2,hunting,failed_check";
+    var head = "output,N,m1,m2,Zs,Zp1,Zp2,Zr,ratio,err_pct,ring_OD_min_mm,aw_mm,sum_x1,sum_x2,x_sun,x_p1,x_p2,x_ring,eps_a1,eps_a2,tip_thick_min_mm,tip_root_clear_min_mm,Ft1_N,Ft2_N,sigmaH1_MPa,sigmaH2_MPa,SH_min,SF_sun,SF_p1,SF_p2,SF_ring,J_stage1_kgcm2,J_stage2_kgcm2,J_carrier_kgcm2,J_total_kgcm2,p1_tip_minus_ring_OD_radial_mm,hunting,failed_check";
     var lines = rowsSrc().map(function (r) {
       return [r.mode === "ringOut" ? "ring" : "carrier", r.N, r.m1, r.m2, r.Zs, r.Zp1, r.Zp2, r.Zr, r.i.toFixed(4), r.err.toFixed(3), r.ringOD.toFixed(2), r.aw.toFixed(4), r.x1.toFixed(4), r.x2.toFixed(4),
         r.xs.toFixed(4), r.xp1.toFixed(4), r.xp2.toFixed(4), r.xr.toFixed(4), r.eps1.toFixed(3), r.eps2.toFixed(3), r.saMin.toFixed(3), r.crMin.toFixed(3),
-        r.Ft1.toFixed(0), r.Ft2.toFixed(0), r.sH1.toFixed(0), r.sH2.toFixed(0), r.SHmin.toFixed(3), r.SF[0].toFixed(3), r.SF[1].toFixed(3), r.SF[2].toFixed(3), r.SF[3].toFixed(3), r.J1.toFixed(4), r.J2.toFixed(4), r.Jc.toFixed(4), r.Jtot.toFixed(4), r.hunt ? 1 : 0, r.fail ? '"' + failText(r) + '"' : ""].join(",");
+        r.Ft1.toFixed(0), r.Ft2.toFixed(0), r.sH1.toFixed(0), r.sH2.toFixed(0), r.SHmin.toFixed(3), r.SF[0].toFixed(3), r.SF[1].toFixed(3), r.SF[2].toFixed(3), r.SF[3].toFixed(3), r.J1.toFixed(4), r.J2.toFixed(4), r.Jc.toFixed(4), r.Jtot.toFixed(4), r.p1Over.toFixed(2), r.hunt ? 1 : 0, r.fail ? '"' + failText(r) + '"' : ""].join(",");
     });
     var text = head + "\n" + lines.join("\n");
     var btn = this;
@@ -1377,7 +1459,8 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
     { k: "sHmax", t: "σH max", d: 0, get: function (r) { return r.sHmax; } },
     { k: "SHmin", t: "SH min", d: 2, get: function (r) { return r.SHmin; } },
     { k: "SFmin", t: "SF min", d: 2, get: function (r) { return r.SFmin; } },
-    { k: "Jtot", t: "J kg·cm²", d: 2, get: function (r) { return r.Jtot; } }
+    { k: "Jtot", t: "J kg·cm²", d: 2, get: function (r) { return r.Jtot; } },
+    { k: "p1Over", t: "P1 − ring OD", d: 1, get: function (r) { return r.p1Over; } }
   ];
   // inv: true when a high value is good (drawn in the "best" colour)
   var COLOR_METRIC = {
@@ -1650,9 +1733,18 @@ ul.checks li .val { font-family: var(--font-mono); font-size: 12px; color: var(-
   document.getElementById("run").addEventListener("click", run);
   form.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); run(); } });
   document.getElementById("reset").addEventListener("click", function () {
-    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    try { localStorage.removeItem(STORE_KEY); OLD_KEYS.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
     buildForm(); run();
   });
+  document.getElementById("cfgSave").addEventListener("click", function () { saveCfgFile(false); });
+  document.getElementById("cfgChange").addEventListener("click", function () { saveCfgFile(true); });
+  idb("get").then(function (h) {
+    if (!h) return;
+    cfgHandle = h; document.getElementById("cfgChange").hidden = false;
+    return h.queryPermission({ mode: "readwrite" }).then(function (perm) {
+      if (perm !== "granted") cfgMsg(document.getElementById("cfgStatus").textContent + " Linked to " + h.name + ": click “Save config file” once to keep it updated.");
+    });
+  }).catch(function () {});
   run();
 })();
 </script>
